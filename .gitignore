@@ -1,0 +1,11 @@
+# Harness core maintenance binary
+scripts/bin/harness
+scripts/bin/harness.exe
+
+# Local secrets and generated Python files
+.env
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+demo-root.crt

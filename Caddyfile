@@ -1,0 +1,4 @@
+{$DEMO_HOST:localhost}, gateway {
+	tls internal
+	reverse_proxy api:8000
+}

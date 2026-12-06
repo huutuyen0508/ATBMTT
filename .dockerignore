@@ -1,0 +1,8 @@
+**
+!backend/
+!backend/**
+!dashboard/
+!dashboard/**
+**/.venv/
+**/__pycache__/
+**/.pytest_cache/
