@@ -18,6 +18,15 @@ Hai thí sinh thi cùng đề trên Android, nhận hai biến thể khác nhau,
 
 Phạm vi MVP gồm đăng nhập và phân quyền, thông báo quyền riêng tư, biến thể đề, lưu và nộp bài, chấm điểm, khóa phiên theo thiết bị, bảo vệ màn hình và cảnh báo. Lộ trình tuần 3–10 nằm trong PRD. Pinning, Play Integrity, quản trị đề qua web, xóa tự động và iOS thuộc lộ trình đó.
 
+## Nhóm thực hiện
+
+- Môn học: An toàn và bảo mật thông tin.
+- Phân công vai trò:
+  - **TV1 (Mobile Android):** Nguyễn Hữu Lộc
+  - **TV2 (Backend & PostgreSQL):** Nguyễn Hữu Tuyến
+  - **TV3 (Dashboard, QA & Tài liệu):** Trần Đức Mạnh
+- Thiết bị kiểm thử hiện tại: Android Emulator `Pixel_7` (xác minh luồng end-to-end); sẽ chốt thêm model & phiên bản hệ điều hành của điện thoại Android thật cho ca `AC-02` (`FLAG_SECURE`) và `AC-04` trước bàn giao cuối.
+
 ## Tiến độ và điểm kiểm tra
 
 | Mốc | Phụ trách | Công việc | Bằng chứng cần ghi |
@@ -60,4 +69,13 @@ Phạm vi MVP gồm đăng nhập và phân quyền, thông báo quyền riêng 
 - Cấu hình Compose qua kiểm tra tĩnh. Docker Engine chưa hoạt động trên máy kiểm thử nên môi trường tích hợp chạy PostgreSQL và Uvicorn cục bộ.
 - Dart analyzer, hai bài kiểm thử Flutter và build APK Android debug đã qua. Các ca tự động kiểm tra đăng nhập trên giao diện và cách giữ lựa chọn mới nhất khi biên nhận đến lệch thứ tự.
 - Bản APK có CA kiểm thử qua xác minh chữ ký, cài thành công và khởi chạy được trên Android Emulator. UI Automator không lấy được cây giao diện, nên luồng làm bài bằng thao tác trực tiếp trên emulator chưa được xác minh.
+- Đã hoàn thiện gói cải tiến Cấp 1 (2026-12-07): Việt hóa thông báo quyền riêng tư phía backend (`NOTICE`), thêm hướng dẫn khi không xác nhận thông báo (`FR-02`), hộp thoại xác nhận nộp bài và nhãn trạng thái lưu trên màn hình thi (`FR-04`), bộ đếm thời gian xem tích lũy theo câu `QuestionTimers` cho `R01`, dọn state đầu phiên, mở rộng ca kiểm thử biên `R01/R02/R04` trong `tests/test_acceptance.py` và làm sạch `flutter analyze` (`No issues found!`).
+- Đã dựng chạy thật đầy đủ 4 container Docker Compose (`db`, `api`, `gateway`, `dashboard`), xuất `demo-root.crt` và vượt qua toàn bộ kiểm thử tự động ngày 2026-12-07: `flutter analyze` (0 lỗi), `flutter test` (3/3 pass), `ruff` (pass), `pytest backend dashboard` (3 passed, 1 skipped), và `tests/test_acceptance.py` qua HTTPS (2/2 pass, 3.496s).
+- Đã chạy thông suốt toàn luồng trực tiếp trên Android Emulator `Pixel_7` (2026-12-07): nâng Android Gradle Plugin lên `9.1.1` tương thích Flutter 3.50.2, đăng nhập `student1`, hiển thị thông báo quyền riêng tư tiếng Việt (nút bắt đầu bị khóa khi chưa xác nhận kèm hướng dẫn liên hệ giảng viên), làm và lưu 4/20 câu, nộp bài đạt `4/20` và đối chiếu đồng bộ ngay lên Dashboard Streamlit (`ccf1e0ff-aa32-4a7f-964b-f99f6cc63b26`, điểm `4/20`, điểm bất thường `0`).
+- Đã soạn bản báo cáo tiến độ (`docs/reports/bao-cao-tien-do.md`, xuất Word tại `docs/reports/Bao-cao-tien-do-ATBMTT.docx` kèm 7 ảnh minh chứng tại `docs/reports/evidence/`) cùng dàn ý slide và bộ câu hỏi phản biện (`docs/reports/slide-va-qa-bao-cao-tien-do.md`).
+- Đã triển khai gói nâng cấp toàn diện (2026-12-07) theo chính sách đã chốt:
+  - Backend & PostgreSQL: bổ sung `psycopg-pool` ConnectionPool, 3 index phụ trên `sessions`, gộp SQL loại bỏ N+1 và thu hẹp `FOR UPDATE` chỉ khóa phiên quá hạn ở `GET /exams/{exam_id}/results`, thêm `GET /students`, `POST /exams` (tạo đề từ CSV/JSON, mặc định gán toàn bộ thí sinh) và chống brute-force `POST /auth/login` (tối đa 10 lần sai / 60 giây theo IP + username, trả `429 rate_limited`).
+  - Dashboard Streamlit: tách 2 tab (*Kết quả & Cảnh báo* có KPI `st.metric`, giờ Việt Nam `UTC+7`, biểu đồ cảnh báo, xuất bảng điểm `.csv` chuẩn Excel; và *Quản lý & Tạo đề thi* hỗ trợ tải file mẫu, upload/dán CSV/JSON và xem trước câu hỏi).
+  - Mobile Android Flutter: nâng cấp giao diện Material 3 (thẻ đăng nhập có ẩn/hiện mật khẩu, nút làm mới danh sách đề, thời lượng theo phút, thẻ thông báo quyền riêng tư có icon, chip đồng hồ đổi màu theo mức gấp, thanh tiến độ, nút **DS câu** mở lưới chọn nhanh `1..N`, thẻ đáp án A/B/C/D bo góc và thẻ kết quả trực quan; vẫn giữ 0 ô nhập liệu trên màn hình thi).
+  - Kiểm thử tự động đã qua sau nâng cấp: `ruff check` (0 lỗi), `pytest backend dashboard` (7 passed, 1 skipped), `flutter analyze --no-pub` (`No issues found!`). Cần chạy lại `docker compose up --build -d`, `flutter test` và `tests/test_acceptance.py` (gồm 4 bộ ca mới) trên Windows PowerShell để kiểm chứng trực tiếp bản Docker mới.
 - Bằng chứng chụp hoặc ghi màn hình trên Android thật, kiểm thử rời app trên thiết bị và quét APK bằng MobSF vẫn thuộc nghiệm thu bàn giao. Giữ kế hoạch ở trạng thái active.

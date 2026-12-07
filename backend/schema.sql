@@ -35,6 +35,12 @@ CREATE TABLE IF NOT EXISTS sessions (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS sessions_active_device
     ON sessions (device_key) WHERE status = 'active';
+CREATE INDEX IF NOT EXISTS sessions_exam_id_idx
+    ON sessions (exam_id);
+CREATE INDEX IF NOT EXISTS sessions_student_id_idx
+    ON sessions (student_id);
+CREATE INDEX IF NOT EXISTS sessions_active_deadline_idx
+    ON sessions (exam_id, deadline_at) WHERE status = 'active';
 
 CREATE TABLE IF NOT EXISTS answers (
     session_id uuid REFERENCES sessions,

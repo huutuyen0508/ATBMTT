@@ -13,4 +13,20 @@ void main() {
     answers.acknowledge(second);
     expect(answers.values, isEmpty);
   });
+
+  test('question timers accumulate viewing time when revisiting a question', () {
+    var clock = 1000;
+    final timers = QuestionTimers(() => clock);
+    timers.start('q1');
+    clock += 1500;
+    timers.switchTo('q2');
+    clock += 3000;
+    expect(timers.elapsedMsFor('q1'), 1500);
+    expect(timers.elapsedMsFor('q2'), 3000);
+    timers.switchTo('q1');
+    clock += 800;
+    expect(timers.elapsedMsFor('q1'), 2300);
+    timers.clear();
+    expect(timers.elapsedMsFor('q1'), 0);
+  });
 }
