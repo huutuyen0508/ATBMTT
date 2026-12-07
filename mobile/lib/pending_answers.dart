@@ -29,3 +29,49 @@ class PendingAnswers {
 
   void clear() => _pending.clear();
 }
+
+class QuestionTimers {
+  final int Function() _nowMs;
+  final _accumulated = <String, int>{};
+  String? _currentQuestion;
+  int? _startedAtMs;
+
+  QuestionTimers([int Function()? nowMs])
+    : _nowMs = nowMs ?? (() => DateTime.now().millisecondsSinceEpoch);
+
+  void start(String questionId) {
+    _flush();
+    _currentQuestion = questionId;
+    _startedAtMs = _nowMs();
+  }
+
+  void switchTo(String questionId) {
+    if (_currentQuestion == questionId && _startedAtMs != null) return;
+    start(questionId);
+  }
+
+  int elapsedMsFor(String questionId) {
+    final saved = _accumulated[questionId] ?? 0;
+    if (_currentQuestion == questionId && _startedAtMs != null) {
+      final delta = _nowMs() - _startedAtMs!;
+      return saved + (delta > 0 ? delta : 0);
+    }
+    return saved;
+  }
+
+  void clear() {
+    _accumulated.clear();
+    _currentQuestion = null;
+    _startedAtMs = null;
+  }
+
+  void _flush() {
+    if (_currentQuestion case final id? when _startedAtMs != null) {
+      final delta = _nowMs() - _startedAtMs!;
+      if (delta > 0) {
+        _accumulated[id] = (_accumulated[id] ?? 0) + delta;
+      }
+    }
+    _startedAtMs = null;
+  }
+}

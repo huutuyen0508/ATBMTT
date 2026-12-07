@@ -114,6 +114,105 @@ class ExamAcceptanceTest(unittest.TestCase):
         blank = self.call("POST", f"/sessions/{variant['id']}/submit", token=second)
         self.assertEqual((blank["status"], blank["score"], blank["total_questions"]), ("submitted", 0, 20))
 
+    def test_r01_r02_and_r04_warning_boundaries(self):
+        student, teacher = (self.login(user) for user in ("student2", "teacher"))
+        exam = self.call("GET", "/exams", token=student)["exams"][0]
+        exam_path = f"/exams/{exam['id']}"
+        session = self.call("POST", exam_path + "/sessions", token=student, data={
+            "device_id": uuid4().hex, "privacy_notice_version": exam["privacy_notice_version"],
+        })
+        path = f"/sessions/{session['id']}"
+        question = session["questions"][0]
+        choices = question["choices"]
+        answer_path = f"{path}/answers/{question['id']}"
+
+        def result():
+            attempts = self.call("GET", exam_path + "/results", token=teacher)["results"]
+            return next(item for item in attempts if item["session_id"] == session["id"])
+
+        # First choice under 2000ms triggers R01.
+        first_answer = {"choice_id": choices[0]["id"], "mutation_id": str(uuid4()), "elapsed_ms": 1999}
+        self.call("PUT", answer_path, token=student, data=first_answer)
+        self.assertEqual([w["rule"] for w in result()["warnings"]], ["R01"])
+
+        # Five real changes + duplicate retry must not trigger R02 yet.
+        last_change = None
+        for step in range(5):
+            choice = choices[(step + 1) % 2]["id"]
+            last_change = {"choice_id": choice, "mutation_id": str(uuid4())}
+            self.call("PUT", answer_path, token=student, data=last_change)
+        self.call("PUT", answer_path, token=student, data=last_change)
+        self.assertEqual([w["rule"] for w in result()["warnings"]], ["R01"])
+
+        # Sixth real change triggers R02.
+        self.call("PUT", answer_path, token=student, data={
+            "choice_id": choices[2]["id"], "mutation_id": str(uuid4()),
+        })
+        self.assertEqual([w["rule"] for w in result()["warnings"]], ["R01", "R02"])
+
+        # Two root events still trigger R04 once.
+        for signal in ("su_binary", "su_binary"):
+            self.call("POST", f"{path}/events", token=student, data={
+                "event_id": str(uuid4()), "type": "root", "signal": signal,
+            })
+        final_view = result()
+        self.assertEqual(final_view["anomaly_score"], 3)
+        self.assertEqual(
+            [(w["rule"], w["observed"], w["threshold"]) for w in final_view["warnings"]],
+            [("R01", 1999, "< 2000 ms"), ("R02", 6, "> 5"), ("R04", "su_binary", "1 signal")],
+        )
+        submitted = self.call("POST", f"{path}/submit", token=student)
+        self.assertEqual(submitted["status"], "submitted")
+
+    def test_teacher_creates_exam_and_student_takes_it(self):
+        teacher, student = (self.login(user) for user in ("teacher", "student1"))
+        students = self.call("GET", "/students", token=teacher)["students"]
+        self.assertIn("student1", students)
+        self.call("GET", "/students", token=student, status=403)
+
+        exam_id = f"custom-{uuid4().hex[:8]}"
+        created = self.call("POST", "/exams", token=teacher, status=201, data={
+            "id": exam_id,
+            "title": "Đề tạo từ API",
+            "duration_seconds": 300,
+            "questions": [
+                {"text": "1 + 1 = ?", "choices": ["2", "3", "4"], "correct_index": 0},
+            ],
+        })
+        self.assertEqual(created["id"], exam_id)
+        self.assertIn("student1", created["assigned_students"])
+        # Duplicate exam ID is rejected with 409 exam_exists.
+        dup = self.call("POST", "/exams", token=teacher, status=409, data={
+            "id": exam_id,
+            "title": "Trùng mã",
+            "duration_seconds": 300,
+            "questions": [{"text": "Q", "choices": ["A", "B"], "correct_index": 0}],
+        })
+        self.assertEqual(dup["error"]["code"], "exam_exists")
+
+        session = self.call("POST", f"/exams/{exam_id}/sessions", token=student, data={
+            "device_id": uuid4().hex, "privacy_notice_version": "v1",
+        })
+        q = session["questions"][0]
+        correct = next(c for c in q["choices"] if c["text"] == "2")
+        self.call("PUT", f"/sessions/{session['id']}/answers/{q['id']}", token=student, data={
+            "choice_id": correct["id"], "mutation_id": str(uuid4()), "elapsed_ms": 2500,
+        })
+        done = self.call("POST", f"/sessions/{session['id']}/submit", token=student)
+        self.assertEqual((done["score"], done["total_questions"]), (1, 1))
+
+    def test_login_rate_limiting_blocks_after_10_failures(self):
+        fake_user = f"ratelimit-{uuid4().hex[:8]}"
+        for _ in range(10):
+            err = self.call("POST", "/auth/login", status=401, data={
+                "username": fake_user, "password": "wrong-password",
+            })
+            self.assertEqual(err["error"]["code"], "invalid_credentials")
+        blocked = self.call("POST", "/auth/login", status=429, data={
+            "username": fake_user, "password": "wrong-password",
+        })
+        self.assertEqual(blocked["error"]["code"], "rate_limited")
+
 
 if __name__ == "__main__":
     unittest.main()

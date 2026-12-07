@@ -19,8 +19,10 @@ for exam access, session deadlines, scores, and warnings.
 
 | Method and path | Access | Request and success response |
 | --- | --- | --- |
-| `POST /auth/login` | Public | `{username,password}` → `{access_token,token_type,role}`. The token expires. A repeat can issue another token. |
+| `POST /auth/login` | Public | `{username,password}` → `{access_token,token_type,role}`. The token expires. A repeat can issue another token. Rate limited to 10 failed attempts per 60 seconds per client IP and username (`429 rate_limited`). |
 | `GET /exams` | Authenticated | `{exams:[{id,title,duration_seconds,privacy_notice_version}]}`, limited to the caller's exam scope. Safe to retry. |
+| `GET /students` | Teacher | `{students:[student_id,...]}` listing assignable student account IDs. Safe to retry. |
+| `POST /exams` | Teacher | `{id?,title,duration_seconds,questions:[{text,choices:[...],correct_index}],student_ids?}` → `{id,title,duration_seconds,privacy_notice_version,question_count,assigned_students}`. Creates a new exam, assigns the creator teacher and selected students (or all students when `student_ids` is omitted). |
 | `GET /exams/{exam_id}` | Authenticated, scoped to exam | Exam summary plus `privacy_notice:{version,purpose,data_collected,access,retention,contact}`. Safe to retry. |
 | `POST /exams/{exam_id}/sessions` | Assigned student | `{device_id,privacy_notice_version}` → session. The submitted version confirms that the notice was read. A repeat for the same account, exam, and device resumes the active session and returns its original variant and deadline. An active session that does not match all three returns a device conflict. |
 | `GET /sessions/{session_id}` | Student owner | Session. Safe to retry. |
@@ -91,7 +93,9 @@ display the message.
 | 409 | `active_device_session` | Device already has an incompatible active session. |
 | 409 | `session_closed` | First delivery of an answer or event for a submitted or expired session. |
 | 409 | `id_conflict` | Accepted ID was reused with a different payload. |
+| 409 | `exam_exists` | Exam ID already exists when creating a new exam. |
 | 422 | `invalid_request` | Malformed input, unsupported event type, or choice outside the session variant. |
+| 429 | `rate_limited` | Too many failed login attempts for this client IP and username within 60 seconds. |
 
 For example, a late first delivery returns HTTP 409:
 

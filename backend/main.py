@@ -1,5 +1,7 @@
 import os
 import secrets
+import threading
+from contextlib import asynccontextmanager
 from datetime import timedelta
 from typing import Annotated, Literal
 from uuid import UUID, uuid4
@@ -10,33 +12,80 @@ from fastapi import APIRouter, Depends, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from psycopg.errors import UniqueViolation
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
+from psycopg_pool import ConnectionPool
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
-from .auth import decode_token, device_key, make_token, verify_password
+from .auth import (
+    LoginRateLimiter,
+    decode_token,
+    device_key,
+    make_token,
+    verify_password,
+)
 from .rules import warnings_for
 
-app = FastAPI(title="ATBMTT")
+_pools: dict[str, ConnectionPool] = {}
+_pools_lock = threading.Lock()
+login_limiter = LoginRateLimiter(max_failures=10, window_seconds=60)
+
+
+def get_pool(dsn: str) -> ConnectionPool:
+    with _pools_lock:
+        pool = _pools.get(dsn)
+        if pool is None:
+            pool = ConnectionPool(
+                conninfo=dsn,
+                min_size=0,
+                max_size=10,
+                max_idle=60,
+                kwargs={"row_factory": dict_row},
+                open=True,
+            )
+            _pools[dsn] = pool
+        return pool
+
+
+def close_pools() -> None:
+    with _pools_lock:
+        for pool in _pools.values():
+            pool.close()
+        _pools.clear()
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    try:
+        yield
+    finally:
+        close_pools()
+
+
+app = FastAPI(title="ATBMTT", lifespan=lifespan)
 api = APIRouter(prefix="/api/v1")
 bearer = HTTPBearer(auto_error=False)
 
 
 class APIError(Exception):
-    def __init__(self, status, code, message):
+    def __init__(self, status, code, message, headers=None):
         self.status = status
         self.code = code
         self.message = message
+        self.headers = headers
 
 
-def error_response(status, code, message):
-    headers = {"WWW-Authenticate": "Bearer"} if status == 401 else None
-    return JSONResponse({"error": {"code": code, "message": message}}, status_code=status, headers=headers)
+def error_response(status, code, message, extra_headers=None):
+    headers = dict(extra_headers or {})
+    if status == 401:
+        headers["WWW-Authenticate"] = "Bearer"
+    return JSONResponse({"error": {"code": code, "message": message}}, status_code=status, headers=headers or None)
 
 
 @app.exception_handler(APIError)
 def api_error(_request: Request, error: APIError):
-    return error_response(error.status, error.code, error.message)
+    return error_response(error.status, error.code, error.message, error.headers)
 
 
 @app.exception_handler(RequestValidationError)
@@ -45,7 +94,7 @@ def validation_error(_request: Request, _error: RequestValidationError):
 
 
 def database():
-    with psycopg.connect(os.environ["DATABASE_URL"], row_factory=dict_row) as conn:
+    with get_pool(os.environ["DATABASE_URL"]).connection() as conn:
         conn.execute("SET TIME ZONE 'UTC'")
         try:
             yield conn
@@ -85,12 +134,28 @@ class SubmitEvent(RequestBody):
     signal: Identifier | None = None
 
 
+class ExamQuestionInput(RequestBody):
+    text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)]
+    choices: list[Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]] = Field(
+        min_length=2, max_length=6,
+    )
+    correct_index: int = Field(strict=True, ge=0)
+
+
+class CreateExam(RequestBody):
+    id: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=64, pattern=r"^[a-z0-9][a-z0-9_-]*$")] | None = None
+    title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+    duration_seconds: int = Field(strict=True, ge=60, le=14400)
+    questions: list[ExamQuestionInput] = Field(min_length=1, max_length=100)
+    student_ids: list[Identifier] | None = None
+
+
 NOTICE = {
-    "purpose": "Run and grade the demo exam, and help teachers review unusual activity.",
-    "data_collected": "Demo account, answers, pseudonymous device ID, background transitions and root indicators.",
-    "access": "Students can access their own sessions. Assigned teachers can review results and warnings.",
-    "retention": "This deployment uses synthetic demo data. Demo records are reset by the project team.",
-    "contact": "Contact your course instructor or the project team.",
+    "purpose": "Tổ chức, chấm điểm bài thi trắc nghiệm demo và hỗ trợ giảng viên rà soát dấu hiệu bất thường.",
+    "data_collected": "Tài khoản demo, đáp án đã chọn, mã thiết bị giả danh, lượt chuyển ứng dụng xuống nền và tín hiệu root cơ bản.",
+    "access": "Thí sinh chỉ truy cập phiên thi của mình. Giảng viên được phân quyền xem điểm và cảnh báo của đề thi.",
+    "retention": "Bản demo sử dụng dữ liệu giả lập. Dữ liệu thử nghiệm do nhóm đồ án quản lý và đặt lại sau nghiệm thu.",
+    "contact": "Liên hệ giảng viên phụ trách môn học hoặc nhóm phát triển đồ án.",
 }
 
 
@@ -140,19 +205,104 @@ def health(db: DB):
     return {"status": "ok"}
 
 
+def client_ip_for(request: Request) -> str:
+    forwarded = request.headers.get("x-forwarded-for")
+    if forwarded:
+        hop = forwarded.split(",")[-1].strip()
+        if hop:
+            return hop
+    return request.client.host if request.client else "unknown"
+
+
 @api.post("/auth/login")
-def login(body: Login, db: DB):
+def login(body: Login, request: Request, db: DB):
+    ip = client_ip_for(request)
+    retry = login_limiter.retry_after(ip, body.username)
+    if retry is not None:
+        raise APIError(
+            429,
+            "rate_limited",
+            f"Too many failed login attempts. Try again in {retry} seconds.",
+            headers={"Retry-After": str(retry)},
+        )
     account = one(db, "SELECT id, role, password_hash FROM accounts WHERE id = %s", (body.username,))
     # Run the same password verification work for a missing user.
     encoded = account["password_hash"] if account else "00" * 16 + ":" + "00" * 64
     if not verify_password(body.password, encoded) or account is None:
+        login_limiter.record_failure(ip, body.username)
         raise APIError(401, "invalid_credentials", "Invalid username or password.")
+    login_limiter.reset(ip, body.username)
     return {"access_token": make_token(account["id"], account["role"]), "token_type": "bearer", "role": account["role"]}
+
+
+@api.get("/students")
+def list_students(db: DB, account: Account):
+    require_role(account, "teacher")
+    rows = db.execute("SELECT id FROM accounts WHERE role = 'student' ORDER BY id").fetchall()
+    return {"students": [row["id"] for row in rows]}
 
 
 @api.get("/exams")
 def list_exams(db: DB, account: Account):
     return {"exams": db.execute(EXAM_SCOPE + " ORDER BY e.id", (account["id"],)).fetchall()}
+
+
+@api.post("/exams", status_code=201)
+def create_exam(body: CreateExam, db: DB, account: Account):
+    require_role(account, "teacher")
+    stored_questions = []
+    for idx, item in enumerate(body.questions, start=1):
+        if item.correct_index >= len(item.choices):
+            raise APIError(422, "invalid_request", f"Question {idx} has an out-of-range correct_index.")
+        options = [{"id": str(uuid4()), "text": label} for label in item.choices]
+        stored_questions.append({
+            "id": f"q{idx}",
+            "text": item.text,
+            "choices": options,
+            "correct_choice_id": options[item.correct_index]["id"],
+        })
+
+    if body.student_ids is None:
+        assigned_students = [
+            row["id"] for row in db.execute("SELECT id FROM accounts WHERE role = 'student' ORDER BY id").fetchall()
+        ]
+    else:
+        requested = list(dict.fromkeys(body.student_ids))
+        existing = {
+            row["id"]
+            for row in db.execute(
+                "SELECT id FROM accounts WHERE role = 'student' AND id = ANY(%s)", (requested,),
+            ).fetchall()
+        }
+        missing = [student_id for student_id in requested if student_id not in existing]
+        if missing:
+            raise APIError(422, "invalid_request", f"Unknown student account(s): {', '.join(missing)}.")
+        assigned_students = requested
+
+    exam_id = body.id or f"exam-{uuid4().hex[:8]}"
+    try:
+        db.execute(
+            """INSERT INTO exams (id, title, duration_seconds, privacy_notice_version, questions)
+               VALUES (%s, %s, %s, 'v1', %s)""",
+            (exam_id, body.title, body.duration_seconds, Jsonb(stored_questions)),
+        )
+    except UniqueViolation as error:
+        raise APIError(409, "exam_exists", f"Exam '{exam_id}' already exists.") from error
+
+    for account_id in [account["id"], *assigned_students]:
+        db.execute(
+            """INSERT INTO exam_access (exam_id, account_id) VALUES (%s, %s)
+               ON CONFLICT DO NOTHING""",
+            (exam_id, account_id),
+        )
+    return {
+        "id": exam_id,
+        "title": body.title,
+        "duration_seconds": body.duration_seconds,
+        "privacy_notice_version": "v1",
+        "question_count": len(stored_questions),
+        "assigned_students": assigned_students,
+    }
 
 
 def scoped_exam(db, account, exam_id):
@@ -327,33 +477,63 @@ def submit(session_id: UUID, db: DB, account: Account):
     }
 
 
-def result_view(db, session):
-    choices = one(
-        db, """SELECT min(first_elapsed_ms) AS fastest, coalesce(sum(changed_count), 0) AS changes
-               FROM answers WHERE session_id = %s""", (session["id"],),
-    )
-    events = one(
-        db, """SELECT count(*) FILTER (WHERE type = 'background') AS backgrounds,
-                      (array_agg(signal ORDER BY received_at, event_id) FILTER (WHERE type = 'root'))[1] AS root
-               FROM events WHERE session_id = %s""", (session["id"],),
-    )
-    warnings = warnings_for(choices["fastest"], choices["changes"], events["backgrounds"], events["root"])
-    public_fields = ("student_id", "status", "score", "started_at", "deadline_at", "closed_at")
-    return {
-        **{key: session[key] for key in public_fields}, "session_id": session["id"],
-        "total_questions": len(session["questions"]), "anomaly_score": len(warnings), "warnings": warnings,
-    }
-
-
 @api.get("/exams/{exam_id}/results")
 def results(exam_id: Identifier, db: DB, account: Account):
     require_role(account, "teacher")
     scoped_exam(db, account, exam_id)
-    sessions = db.execute("SELECT * FROM sessions WHERE exam_id = %s ORDER BY id FOR UPDATE", (exam_id,)).fetchall()
     instant = now(db)
-    for session in sessions:
+    due_sessions = db.execute(
+        """SELECT * FROM sessions
+           WHERE exam_id = %s AND status = 'active' AND deadline_at <= %s
+           ORDER BY id FOR UPDATE""",
+        (exam_id, instant),
+    ).fetchall()
+    for session in due_sessions:
         expire_if_due(db, session, instant)
-    return {"results": [result_view(db, session) for session in sessions]}
+    rows = db.execute(
+        """SELECT s.id AS session_id, s.student_id, s.status, s.score,
+                  jsonb_array_length(s.questions) AS total_questions,
+                  s.started_at, s.deadline_at, s.closed_at,
+                  a.fastest, coalesce(a.changes, 0) AS changes,
+                  coalesce(e.backgrounds, 0) AS backgrounds, e.root
+           FROM sessions s
+           LEFT JOIN (
+               SELECT session_id,
+                      min(first_elapsed_ms) AS fastest,
+                      coalesce(sum(changed_count), 0) AS changes
+               FROM answers
+               WHERE session_id IN (SELECT id FROM sessions WHERE exam_id = %s)
+               GROUP BY session_id
+           ) a ON a.session_id = s.id
+           LEFT JOIN (
+               SELECT session_id,
+                      count(*) FILTER (WHERE type = 'background') AS backgrounds,
+                      (array_agg(signal ORDER BY received_at, event_id)
+                       FILTER (WHERE type = 'root'))[1] AS root
+               FROM events
+               WHERE session_id IN (SELECT id FROM sessions WHERE exam_id = %s)
+               GROUP BY session_id
+           ) e ON e.session_id = s.id
+           WHERE s.exam_id = %s
+           ORDER BY s.started_at DESC, s.id""",
+        (exam_id, exam_id, exam_id),
+    ).fetchall()
+    items = []
+    for row in rows:
+        warnings = warnings_for(row["fastest"], row["changes"], row["backgrounds"], row["root"])
+        items.append({
+            "session_id": row["session_id"],
+            "student_id": row["student_id"],
+            "status": row["status"],
+            "score": row["score"],
+            "total_questions": row["total_questions"],
+            "started_at": row["started_at"],
+            "deadline_at": row["deadline_at"],
+            "closed_at": row["closed_at"],
+            "anomaly_score": len(warnings),
+            "warnings": warnings,
+        })
+    return {"results": items}
 
 
 app.include_router(api)
