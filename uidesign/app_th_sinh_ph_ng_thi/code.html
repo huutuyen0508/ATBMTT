@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+
+<html lang="vi"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<title>Phòng thi trắc nghiệm - ATBMTT Exam</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "inverse-on-surface": "#eef1f3",
+            "tertiary-container": "#654011",
+            "primary-container": "#164d64",
+            "review-tint": "#FFF7ED",
+            "review-ink": "#C2410C",
+            "warning-fill": "#FEF3C7",
+            "on-tertiary-fixed-variant": "#633f10",
+            "outline-variant": "#c1c7cd",
+            "error-container": "#ffdad6",
+            "primary-fixed-dim": "#9ccde8",
+            "secondary-fixed-dim": "#b9c7df",
+            "on-tertiary-container": "#e2ad74",
+            "on-primary-container": "#8cbdd8",
+            "on-tertiary": "#ffffff",
+            "secondary": "#515f74",
+            "surface-tint": "#32647c",
+            "primary-tint": "#E0F2FE",
+            "on-surface": "#181c1e",
+            "on-tertiary-fixed": "#2b1700",
+            "error-ink": "#991B1B",
+            "warning-ink": "#92400E",
+            "surface": "#FFFFFF",
+            "primary": "#003649",
+            "background": "#f7fafc",
+            "error-tint": "#FEF2F2",
+            "surface-container-highest": "#e0e3e5",
+            "error-fill": "#FEE2E2",
+            "surface-container": "#ebeef0",
+            "on-primary": "#ffffff",
+            "surface-container-high": "#e5e9eb",
+            "on-surface-variant": "#41484c",
+            "tertiary-fixed-dim": "#f3bc82",
+            "tertiary-fixed": "#ffddbb",
+            "inverse-primary": "#9ccde8",
+            "on-error": "#ffffff",
+            "on-secondary-fixed": "#0d1c2e",
+            "success-ink": "#15803D",
+            "field": "#F8FAFC",
+            "ink": "#0F172A",
+            "secondary-fixed": "#d5e3fc",
+            "on-secondary": "#ffffff",
+            "on-background": "#181c1e",
+            "surface-variant": "#e0e3e5",
+            "on-secondary-fixed-variant": "#3a485b",
+            "tertiary": "#4a2a00",
+            "secondary-container": "#d5e3fc",
+            "surface-container-low": "#f1f4f6",
+            "warning-tint": "#FFFBEB",
+            "primary-fixed": "#c1e8ff",
+            "on-error-container": "#93000a",
+            "surface-bright": "#f7fafc",
+            "on-secondary-container": "#57657a",
+            "on-primary-fixed": "#001e2b",
+            "inverse-surface": "#2d3133",
+            "surface-dim": "#d7dadc",
+            "surface-container-lowest": "#ffffff",
+            "error": "#ba1a1a",
+            "on-primary-fixed-variant": "#154c63",
+            "outline": "#E2E8F0"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-sm": "0.5rem",
+            "space-xl": "1.5rem",
+            "space-md": "0.75rem",
+            "space-xs": "0.25rem",
+            "margin": "1.5rem",
+            "space-lg": "1rem",
+            "gutter": "1rem"
+          },
+          "fontFamily": {
+            "metric-md": ["Inter"],
+            "body-md": ["Inter"],
+            "caption": ["Inter"],
+            "metric-lg": ["Inter"],
+            "headline-lg": ["Inter"],
+            "label-lg": ["Inter"],
+            "body-lg": ["Inter"],
+            "title-lg": ["Inter"],
+            "title-md": ["Inter"],
+            "headline-sm": ["Inter"]
+          },
+          "fontSize": {
+            "metric-md": ["22px", { "lineHeight": "28px", "fontWeight": "700" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "caption": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+            "metric-lg": ["24px", { "lineHeight": "32px", "fontWeight": "700" }],
+            "headline-lg": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "label-lg": ["14px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "title-lg": ["20px", { "lineHeight": "28px", "fontWeight": "600" }],
+            "title-md": ["16px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "headline-sm": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background text-on-background font-body-md text-body-md antialiased min-h-screen flex flex-col">
+<!-- TopAppBar cố định -->
+<header class="fixed top-0 left-0 right-0 z-40 bg-surface shadow-sm">
+<div class="max-w-2xl mx-auto flex justify-between items-center w-full px-space-lg h-16 gap-space-sm">
+<!-- Tên đề ngắn gọn -->
+<div class="flex items-center gap-space-sm min-w-0">
+<span class="material-symbols-outlined text-primary text-[22px] shrink-0" data-icon="shield_lock">shield_lock</span>
+<h1 class="font-title-md text-title-md font-bold text-on-surface truncate">ATBMTT - Giữa kỳ</h1>
+</div>
+<!-- Đồng hồ đếm ngược & Trạng thái đồng bộ -->
+<div class="flex items-center gap-space-sm shrink-0">
+<!-- Trạng thái đồng bộ -->
+<button class="flex items-center gap-space-xs px-space-sm py-space-xs rounded-full bg-surface-container-low text-success-ink transition-colors" id="sync-status-btn" onclick="toggleSyncDemo()" title="Nhấn để xem trạng thái đồng bộ" type="button">
+<span class="material-symbols-outlined text-[16px]" data-icon="cloud_done" id="sync-icon">cloud_done</span>
+<span class="font-caption text-caption font-semibold" id="sync-text">Đã lưu</span>
+</button>
+<!-- Đồng hồ đếm ngược nổi bật (không nhấp nháy) -->
+<div class="flex items-center gap-space-xs px-space-md py-space-xs rounded-lg bg-primary-tint text-primary">
+<span class="material-symbols-outlined text-[18px]" data-icon="schedule">schedule</span>
+<span class="font-label-lg text-label-lg tabular-nums" id="exam-timer">38:15</span>
+</div>
+</div>
+</div>
+</header>
+<!-- Nội dung chính -->
+<main class="flex-1 w-full max-w-2xl mx-auto pt-20 pb-24 px-space-lg flex flex-col gap-space-lg">
+<!-- Bộ điều hướng câu hỏi (cuộn ngang, phân biệt rõ bằng màu + viền/icon) -->
+<section aria-label="Bộ điều hướng câu hỏi" class="bg-surface rounded-xl p-space-md shadow-sm">
+<div class="flex items-center justify-between mb-space-sm">
+<span class="font-caption text-caption font-semibold text-on-surface-variant">Danh sách câu hỏi (20 câu)</span>
+<div class="flex items-center gap-space-md font-caption text-caption text-on-surface-variant">
+<span class="flex items-center gap-1">
+<span class="w-2.5 h-2.5 rounded-full bg-primary-container inline-block"></span> Đã chọn
+          </span>
+<span class="flex items-center gap-1">
+<span class="w-2.5 h-2.5 rounded-full bg-warning-ink inline-block"></span> Chưa đồng bộ
+          </span>
+</div>
+</div>
+<div class="flex items-center gap-space-sm overflow-x-auto no-scrollbar py-space-xs" id="question-navigator" role="tablist">
+<!-- Rendered by JS -->
+</div>
+</section>
+<!-- Card câu hỏi chính (không lồng thẻ) -->
+<section aria-label="Nội dung câu hỏi" class="bg-surface rounded-xl p-space-xl shadow-sm flex flex-col gap-space-lg">
+<!-- Chỉ số câu hỏi -->
+<div class="flex items-center justify-between">
+<span class="font-label-lg text-label-lg text-primary bg-primary-tint px-space-md py-space-xs rounded-full" id="question-counter">Câu 5 / 20</span>
+<span class="hidden items-center gap-1 font-caption text-caption font-semibold text-warning-ink bg-warning-fill px-space-sm py-space-xs rounded-full" id="question-sync-badge">
+<span class="material-symbols-outlined text-[14px]" data-icon="sync_problem">sync_problem</span>
+          Chưa đồng bộ
+        </span>
+</div>
+<!-- Nội dung câu hỏi -->
+<p class="font-body-lg text-body-lg font-medium text-ink leading-relaxed" id="question-text">
+        Trong mô hình tam giác bảo mật CIA (Confidentiality, Integrity, Availability), biện pháp nào sau đây chủ yếu nhằm đảm bảo tính Toàn vẹn (Integrity) của dữ liệu khi truyền qua mạng?
+      </p>
+<!-- 4 Lựa chọn A, B, C, D dạng hàng chạm lớn (>= 48dp) -->
+<div aria-labelledby="question-text" class="flex flex-col gap-space-md" id="options-container" role="radiogroup">
+<!-- Rendered by JS -->
+</div>
+</section>
+</main>
+<!-- Thanh hành động dưới cùng cố định -->
+<footer class="fixed bottom-0 left-0 right-0 z-40 bg-surface shadow-[0_-2px_8px_rgba(0,0,0,0.06)]">
+<div class="max-w-2xl mx-auto flex items-center justify-between gap-space-sm px-space-lg py-space-md">
+<button class="min-h-[48px] px-space-lg rounded-xl border border-outline bg-surface text-on-surface font-label-lg text-label-lg flex items-center gap-space-xs hover:bg-surface-container-low active:scale-95 transition-all" id="prev-btn" onclick="prevQuestion()" type="button">
+<span class="material-symbols-outlined text-[20px]" data-icon="chevron_left">chevron_left</span>
+<span>Câu trước</span>
+</button>
+<button class="min-h-[48px] px-space-xl rounded-xl bg-primary-container text-on-primary font-label-lg text-label-lg flex items-center gap-space-xs hover:bg-primary active:scale-95 transition-all" id="submit-btn" onclick="openSubmitDialog()" type="button">
+<span class="material-symbols-outlined text-[20px]" data-icon="task_alt">task_alt</span>
+<span>Nộp bài</span>
+</button>
+<button class="min-h-[48px] px-space-lg rounded-xl border border-outline bg-surface text-on-surface font-label-lg text-label-lg flex items-center gap-space-xs hover:bg-surface-container-low active:scale-95 transition-all" id="next-btn" onclick="nextQuestion()" type="button">
+<span>Câu tiếp</span>
+<span class="material-symbols-outlined text-[20px]" data-icon="chevron_right">chevron_right</span>
+</button>
+</div>
+</footer>
+<!-- Material Dialog xác nhận nộp bài -->
+<div aria-labelledby="dialog-title" aria-modal="true" class="fixed inset-0 z-50 hidden items-center justify-center bg-ink/40 px-space-lg" id="submit-dialog" role="dialog">
+<div class="bg-surface rounded-xl p-space-xl max-w-sm w-full shadow-lg flex flex-col gap-space-lg">
+<div class="flex items-center gap-space-md">
+<div class="w-10 h-10 rounded-full bg-primary-tint text-primary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[22px]" data-icon="assignment_turned_in">assignment_turned_in</span>
+</div>
+<h2 class="font-title-lg text-title-lg text-on-surface" id="dialog-title">Xác nhận nộp bài</h2>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant" id="dialog-summary">
+        Bạn đã trả lời <strong class="text-on-surface">12 / 20</strong> câu hỏi. Sau khi nộp bài, bạn sẽ không thể chỉnh sửa đáp án.
+      </p>
+<div class="flex items-center justify-end gap-space-sm pt-space-xs">
+<button class="min-h-[48px] px-space-lg rounded-xl border border-outline bg-surface text-on-surface font-label-lg text-label-lg hover:bg-surface-container-low active:scale-95 transition-all" onclick="closeSubmitDialog()" type="button">
+          Tiếp tục làm
+        </button>
+<button class="min-h-[48px] px-space-lg rounded-xl bg-primary-container text-on-primary font-label-lg text-label-lg hover:bg-primary active:scale-95 transition-all" onclick="confirmSubmit()" type="button">
+          Nộp bài
+        </button>
+</div>
+</div>
+</div>
+<script>
+    const totalQuestions = 20;
+    let currentQuestion = 5;
+    let isGlobalUnsynced = false;
+
+    // Trạng thái mẫu cho 20 câu hỏi
+    const answers = {
+      1: 'A',
+      2: 'C',
+      3: 'B',
+      4: 'D',
+      5: 'B',
+      6: 'A',
+      8: 'C',
+      9: 'A',
+      11: 'D',
+      12: 'B'
+    };
+
+    // Một số câu chưa đồng bộ để minh họa trực quan
+    const unsyncedQuestions = new Set([8, 12]);
+
+    const sampleQuestions = {
+      5: {
+        text: "Trong mô hình tam giác bảo mật CIA (Confidentiality, Integrity, Availability), biện pháp nào sau đây chủ yếu nhằm đảm bảo tính Toàn vẹn (Integrity) của dữ liệu khi truyền qua mạng?",
+        options: [
+          { key: "A", text: "Mã hóa dữ liệu bằng thuật toán đối xứng AES-256 trước khi gửi." },
+          { key: "B", text: "Sử dụng hàm băm mật mã (như SHA-256) kết hợp chữ ký số hoặc HMAC để kiểm tra thay đổi." },
+          { key: "C", text: "Triển khai hệ thống cân bằng tải (Load Balancer) và sao lưu dự phòng định kỳ." },
+          { key: "D", text: "Áp dụng xác thực đa yếu tố (MFA) cho tài khoản quản trị viên hệ thống." }
+        ]
+      }
+    };
+
+    function getQuestionData(num) {
+      if (sampleQuestions[num]) return sampleQuestions[num];
+      return {
+        text: `Câu hỏi trắc nghiệm An toàn bảo mật thông tin số ${num}: Giao thức nào được sử dụng để thiết lập kênh truyền thông được mã hóa an toàn giữa trình duyệt web và máy chủ?`,
+        options: [
+          { key: "A", text: "Giao thức HTTP thông thường qua cổng 80." },
+          { key: "B", text: "Giao thức TLS/SSL (HTTPS) kết hợp chứng chỉ số X.509." },
+          { key: "C", text: "Giao thức FTP truyền tệp tin không mã hóa." },
+          { key: "D", text: "Giao thức Telnet điều khiển từ xa qua cổng 23." }
+        ]
+      };
+    }
+
+    function renderNavigator() {
+      const nav = document.getElementById('question-navigator');
+      nav.innerHTML = '';
+
+      for (let i = 1; i <= totalQuestions; i++) {
+        const isCurrent = i === currentQuestion;
+        const isAnswered = Boolean(answers[i]);
+        const isUnsynced = unsyncedQuestions.has(i);
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.onclick = () => {
+          currentQuestion = i;
+          renderAll();
+        };
+        btn.setAttribute('aria-label', `Câu ${i}${isCurrent ? ', đang chọn' : ''}${isAnswered ? ', đã trả lời' : ', chưa trả lời'}${isUnsynced ? ', chưa đồng bộ' : ''}`);
+
+        let baseClasses = 'relative shrink-0 w-11 h-11 rounded-xl flex flex-col items-center justify-center font-label-lg text-label-lg transition-all active:scale-95 ';
+        if (isCurrent) {
+          baseClasses += 'border-2 border-primary-container bg-primary-tint text-primary font-bold';
+        } else if (isUnsynced) {
+          baseClasses += 'border border-warning-ink bg-warning-fill text-warning-ink';
+        } else if (isAnswered) {
+          baseClasses += 'border border-primary-container bg-primary-container text-on-primary';
+        } else {
+          baseClasses += 'border border-outline bg-field text-on-surface-variant hover:bg-surface-container-low';
+        }
+
+        btn.className = baseClasses;
+        btn.innerHTML = `<span>${i}</span>`;
+
+        // Thêm icon nhỏ phân biệt ngoài màu sắc
+        if (isUnsynced) {
+          btn.innerHTML += `<span class="material-symbols-outlined text-[12px] leading-none absolute -top-1 -right-1 bg-warning-ink text-on-primary rounded-full p-[1px]" data-icon="sync_problem">sync_problem</span>`;
+        } else if (isAnswered && !isCurrent) {
+          btn.innerHTML += `<span class="material-symbols-outlined text-[12px] leading-none absolute -top-1 -right-1 bg-success-ink text-on-primary rounded-full p-[1px]" data-icon="check">check</span>`;
+        }
+
+        nav.appendChild(btn);
+      }
+    }
+
+    function renderQuestion() {
+      const data = getQuestionData(currentQuestion);
+      document.getElementById('question-counter').textContent = `Câu ${currentQuestion} / ${totalQuestions}`;
+      document.getElementById('question-text').textContent = data.text;
+
+      const qSyncBadge = document.getElementById('question-sync-badge');
+      if (unsyncedQuestions.has(currentQuestion)) {
+        qSyncBadge.classList.remove('hidden');
+        qSyncBadge.classList.add('flex');
+      } else {
+        qSyncBadge.classList.add('hidden');
+        qSyncBadge.classList.remove('flex');
+      }
+
+      const container = document.getElementById('options-container');
+      container.innerHTML = '';
+
+      const selectedKey = answers[currentQuestion];
+
+      data.options.forEach(opt => {
+        const isSelected = selectedKey === opt.key;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.setAttribute('role', 'radio');
+        btn.setAttribute('aria-checked', isSelected ? 'true' : 'false');
+        btn.onclick = () => {
+          answers[currentQuestion] = opt.key;
+          renderAll();
+        };
+
+        btn.className = `w-full min-h-[52px] text-left p-space-md rounded-xl border transition-all flex items-start gap-space-md active:scale-[0.99] ${
+          isSelected
+            ? 'border-2 border-primary-container bg-primary-tint text-on-surface'
+            : 'border-outline bg-surface hover:bg-field text-on-surface'
+        }`;
+
+        btn.innerHTML = `
+          <span class="shrink-0 w-7 h-7 rounded-full flex items-center justify-center font-label-lg text-label-lg mt-0.5 ${
+            isSelected
+              ? 'bg-primary-container text-on-primary'
+              : 'bg-surface-container-low text-on-surface-variant border border-outline'
+          }">${opt.key}</span>
+          <span class="flex-1 font-body-md text-body-md leading-relaxed">${opt.text}</span>
+          ${isSelected ? '<span class="material-symbols-outlined text-primary-container text-[22px] shrink-0 mt-0.5" data-icon="check_circle">check_circle</span>' : ''}
+        `;
+
+        container.appendChild(btn);
+      });
+
+      document.getElementById('prev-btn').disabled = currentQuestion === 1;
+      document.getElementById('prev-btn').classList.toggle('opacity-40', currentQuestion === 1);
+      document.getElementById('next-btn').disabled = currentQuestion === totalQuestions;
+      document.getElementById('next-btn').classList.toggle('opacity-40', currentQuestion === totalQuestions);
+    }
+
+    function prevQuestion() {
+      if (currentQuestion > 1) {
+        currentQuestion--;
+        renderAll();
+      }
+    }
+
+    function nextQuestion() {
+      if (currentQuestion < totalQuestions) {
+        currentQuestion++;
+        renderAll();
+      }
+    }
+
+    function toggleSyncDemo() {
+      isGlobalUnsynced = !isGlobalUnsynced;
+      const btn = document.getElementById('sync-status-btn');
+      const icon = document.getElementById('sync-icon');
+      const text = document.getElementById('sync-text');
+
+      if (isGlobalUnsynced) {
+        btn.className = 'flex items-center gap-space-xs px-space-sm py-space-xs rounded-full bg-warning-fill text-warning-ink transition-colors';
+        icon.textContent = 'cloud_off';
+        text.textContent = 'Chưa đồng bộ';
+      } else {
+        btn.className = 'flex items-center gap-space-xs px-space-sm py-space-xs rounded-full bg-surface-container-low text-success-ink transition-colors';
+        icon.textContent = 'cloud_done';
+        text.textContent = 'Đã lưu';
+      }
+    }
+
+    function openSubmitDialog() {
+      const answeredCount = Object.keys(answers).length;
+      document.getElementById('dialog-summary').innerHTML = `Bạn đã trả lời <strong class="text-on-surface">${answeredCount} / ${totalQuestions}</strong> câu hỏi. Sau khi nộp bài, bạn sẽ không thể chỉnh sửa đáp án.`;
+      const dialog = document.getElementById('submit-dialog');
+      dialog.classList.remove('hidden');
+      dialog.classList.add('flex');
+    }
+
+    function closeSubmitDialog() {
+      const dialog = document.getElementById('submit-dialog');
+      dialog.classList.add('hidden');
+      dialog.classList.remove('flex');
+    }
+
+    function confirmSubmit() {
+      closeSubmitDialog();
+      alert('Đã nộp bài thi ATBMTT thành công!');
+    }
+
+    function renderAll() {
+      renderNavigator();
+      renderQuestion();
+    }
+
+    renderAll();
+  </script>
+</body></html>

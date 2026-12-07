@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+
+<html class="light" lang="vi"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>ATBMTT Giảng viên - Kết quả &amp; Cảnh báo</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "inverse-on-surface": "#eef1f3",
+            "tertiary-container": "#654011",
+            "primary-container": "#164d64",
+            "review-tint": "#FFF7ED",
+            "review-ink": "#C2410C",
+            "warning-fill": "#FEF3C7",
+            "on-tertiary-fixed-variant": "#633f10",
+            "outline-variant": "#c1c7cd",
+            "error-container": "#ffdad6",
+            "primary-fixed-dim": "#9ccde8",
+            "secondary-fixed-dim": "#b9c7df",
+            "on-tertiary-container": "#e2ad74",
+            "on-primary-container": "#8cbdd8",
+            "on-tertiary": "#ffffff",
+            "secondary": "#515f74",
+            "surface-tint": "#32647c",
+            "primary-tint": "#E0F2FE",
+            "on-surface": "#181c1e",
+            "on-tertiary-fixed": "#2b1700",
+            "error-ink": "#991B1B",
+            "warning-ink": "#92400E",
+            "surface": "#FFFFFF",
+            "primary": "#003649",
+            "background": "#f7fafc",
+            "error-tint": "#FEF2F2",
+            "surface-container-highest": "#e0e3e5",
+            "error-fill": "#FEE2E2",
+            "surface-container": "#ebeef0",
+            "on-primary": "#ffffff",
+            "surface-container-high": "#e5e9eb",
+            "on-surface-variant": "#41484c",
+            "tertiary-fixed-dim": "#f3bc82",
+            "tertiary-fixed": "#ffddbb",
+            "inverse-primary": "#9ccde8",
+            "on-error": "#ffffff",
+            "on-secondary-fixed": "#0d1c2e",
+            "success-ink": "#15803D",
+            "field": "#F8FAFC",
+            "ink": "#0F172A",
+            "secondary-fixed": "#d5e3fc",
+            "on-secondary": "#ffffff",
+            "on-background": "#181c1e",
+            "surface-variant": "#e0e3e5",
+            "on-secondary-fixed-variant": "#3a485b",
+            "tertiary": "#4a2a00",
+            "secondary-container": "#d5e3fc",
+            "surface-container-low": "#f1f4f6",
+            "warning-tint": "#FFFBEB",
+            "primary-fixed": "#c1e8ff",
+            "on-error-container": "#93000a",
+            "surface-bright": "#f7fafc",
+            "on-secondary-container": "#57657a",
+            "on-primary-fixed": "#001e2b",
+            "inverse-surface": "#2d3133",
+            "surface-dim": "#d7dadc",
+            "surface-container-lowest": "#ffffff",
+            "error": "#ba1a1a",
+            "on-primary-fixed-variant": "#154c63",
+            "outline": "#E2E8F0"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-sm": "0.5rem",
+            "space-xl": "1.5rem",
+            "space-md": "0.75rem",
+            "space-xs": "0.25rem",
+            "margin": "1.5rem",
+            "space-lg": "1rem",
+            "gutter": "1rem"
+          },
+          "fontFamily": {
+            "metric-md": ["Inter"],
+            "body-md": ["Inter"],
+            "caption": ["Inter"],
+            "metric-lg": ["Inter"],
+            "headline-lg": ["Inter"],
+            "label-lg": ["Inter"],
+            "body-lg": ["Inter"],
+            "title-lg": ["Inter"],
+            "title-md": ["Inter"],
+            "headline-sm": ["Inter"]
+          },
+          "fontSize": {
+            "metric-md": ["22px", { "lineHeight": "28px", "fontWeight": "700" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "caption": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+            "metric-lg": ["24px", { "lineHeight": "32px", "fontWeight": "700" }],
+            "headline-lg": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "label-lg": ["14px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "title-lg": ["20px", { "lineHeight": "28px", "fontWeight": "600" }],
+            "title-md": ["16px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "headline-sm": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-background min-h-screen flex">
+<!-- SideNavBar -->
+<aside class="hidden md:flex flex-col docked left-0 h-screen w-64 bg-surface dark:bg-inverse-surface border-r border-outline dark:border-outline-variant shrink-0 sticky top-0">
+<div class="flex flex-col justify-between h-full px-4 py-6">
+<div class="space-y-6">
+<!-- Header Profile -->
+<div class="flex items-center gap-3 px-2">
+<img alt="Ảnh đại diện giảng viên" class="w-10 h-10 rounded-full object-cover border border-outline shrink-0" data-alt="A clean corporate headshot portrait of a Vietnamese university lecturer in smart-casual attire, set against a bright minimalist white and soft slate background. The lighting is high-key and natural, conveying professionalism, clarity, and academic authority in a modern light-mode aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDmWe341K5z2Rz0_ZJ1bJ1YCnQO4oS1pxda9CUkfwlVODO-5VkV-MwxkbQKRpbDgpybD6dqHbFSTMS0UsKJfcrbA9WRekv4qrts0xC57q025soncbbBsUkZykuTeZWc1Q2trAsgCY4p4qpXne9I7xbm0SKM_yLc1cEL_lnddABFvc4jhBLEjmJfL8E_XzAkww8H0qJI9omTl4ATyV9tpkXOj7wcXjSMg_IZfXZH1XnM"/>
+<div class="min-w-0">
+<div class="text-title-md font-title-md text-primary dark:text-inverse-primary truncate">Giảng viên ATBMTT</div>
+<div class="text-caption font-caption text-on-surface-variant truncate">Hệ thống giám sát thi</div>
+</div>
+</div>
+<!-- Navigation Tabs -->
+<nav aria-label="Điều hướng chính" class="space-y-1.5">
+<a class="flex items-center gap-3 py-2.5 pr-3 rounded-r-lg text-label-lg font-label-lg text-primary dark:text-inverse-primary border-l-2 border-primary dark:border-inverse-primary pl-3 bg-primary-tint/40 transition-all duration-150" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="analytics">analytics</span>
+<span>Kết quả &amp; Cảnh báo</span>
+</a>
+<a class="flex items-center gap-3 py-2.5 pr-3 rounded-r-lg text-label-lg font-label-lg text-on-surface-variant dark:text-inverse-on-surface pl-3 hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-primary dark:hover:text-inverse-primary transition-all duration-150" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="post_add">post_add</span>
+<span>Tạo đề thi mới</span>
+</a>
+</nav>
+</div>
+<!-- Footer -->
+<div class="pt-4 border-t border-outline">
+<a class="flex items-center gap-3 py-2.5 pr-3 rounded-lg text-label-lg font-label-lg text-on-surface-variant dark:text-inverse-on-surface pl-3 hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-primary dark:hover:text-inverse-primary transition-all duration-150" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="logout">logout</span>
+<span>Đăng xuất</span>
+</a>
+</div>
+</div>
+</aside>
+<!-- Main Content Shell -->
+<div class="flex-1 flex flex-col min-w-0">
+<!-- TopNavBar -->
+<header class="sticky top-0 z-20 bg-surface dark:bg-inverse-surface w-full">
+<div class="flex justify-between items-center w-full px-6 py-3">
+<div class="flex items-center gap-8">
+<span class="text-title-lg font-title-lg text-primary dark:text-inverse-primary font-bold tracking-tight">ATBMTT Giảng viên</span>
+<nav aria-label="Điều hướng trên" class="hidden md:flex items-center gap-6">
+<a class="text-label-lg font-label-lg text-primary dark:text-inverse-primary border-b-2 border-primary dark:border-inverse-primary pb-1 transition-all duration-150" href="#">Kết quả &amp; Cảnh báo</a>
+<a class="text-label-lg font-label-lg text-on-surface-variant dark:text-inverse-on-surface hover:text-primary dark:hover:text-inverse-primary pb-1 transition-all duration-150" href="#">Tạo đề thi mới</a>
+</nav>
+</div>
+<div class="flex items-center gap-3">
+<button class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-primary-container text-on-primary text-label-lg font-label-lg hover:opacity-90 active:opacity-80 transition-all duration-150" type="button">
+<span class="material-symbols-outlined text-[18px]" data-icon="add">add</span>
+<span>Tạo đề thi</span>
+</button>
+<button aria-label="Thông báo" class="p-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-primary transition-all duration-150" type="button">
+<span class="material-symbols-outlined text-[20px]" data-icon="notifications">notifications</span>
+</button>
+<button aria-label="Trợ giúp" class="p-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-primary transition-all duration-150" type="button">
+<span class="material-symbols-outlined text-[20px]" data-icon="help_outline">help_outline</span>
+</button>
+<img alt="Ảnh đại diện giảng viên" class="w-8 h-8 rounded-full object-cover border border-outline" data-alt="A clean corporate headshot portrait of a Vietnamese university lecturer in smart-casual attire, set against a bright minimalist white and soft slate background. The lighting is high-key and natural, conveying professionalism, clarity, and academic authority in a modern light-mode aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAXLZv32aThFohFQIR3Y-y1YzAZvDb7IeuYcExd-SNWXm0jZ8hvbRsU2TLND4lnmtNq98_eyRoUyNuWmJMoTcJ9lks6eZQNbnJT4EcahVYiYWIYAAtra9V8mQGSMihwK1svkpIGR9tX6eIT95siuU6VvyqnvjrndwpWxuj2Qyj_3QmNeghugdjvl-P5OA26YJeYXsaJZBWNq5yNRegRJDqCsAcj2glnuN04M91DNBgV"/>
+</div>
+</div>
+</header>
+<!-- Main Workspace -->
+<main class="flex-1 p-6 max-w-7xl w-full mx-auto space-y-6">
+<!-- Page Title & Auto-refresh Status -->
+<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+<div>
+<h1 class="text-headline-sm font-headline-sm text-ink">Kết quả &amp; Cảnh báo</h1>
+<p class="text-body-md font-body-md text-on-surface-variant mt-0.5">Theo dõi tiến độ làm bài và rà soát các phiên có dấu hiệu vượt ngưỡng quy định.</p>
+</div>
+<div class="flex items-center gap-2 bg-surface border border-outline rounded-xl px-3 py-1.5 self-start sm:self-auto">
+<span class="inline-block w-2 h-2 rounded-full bg-success-ink animate-pulse"></span>
+<span class="text-caption font-caption text-on-surface-variant">Tự động cập nhật 5s</span>
+<span class="text-outline">|</span>
+<span class="text-caption font-caption font-medium text-ink" id="last-updated">Cập nhật: 14:32:05 (UTC+7)</span>
+</div>
+</div>
+<!-- Filter & Action Toolbar (Streamlit-style controls) -->
+<section class="bg-surface border border-outline rounded-xl p-4">
+<div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+<!-- Exam Selector -->
+<div class="md:col-span-5">
+<label class="block text-caption font-caption font-medium text-on-surface-variant mb-1.5" for="exam-select">Đề thi đang xem</label>
+<select class="w-full bg-field border border-outline rounded-xl px-3 py-2 text-body-md font-body-md text-ink focus:outline-none focus:border-primary" id="exam-select">
+<option selected="" value="midterm">Kiểm tra giữa kỳ ATBMTT</option>
+<option value="quiz1">Bài tập lớn 1: Mã hóa đối xứng</option>
+<option value="final">Thi cuối kỳ ATBMTT (Nhóm 02)</option>
+</select>
+</div>
+<!-- Warning Level Filter -->
+<div class="md:col-span-4">
+<label class="block text-caption font-caption font-medium text-on-surface-variant mb-1.5" for="warning-filter">Lọc theo mức cảnh báo</label>
+<select class="w-full bg-field border border-outline rounded-xl px-3 py-2 text-body-md font-body-md text-ink focus:outline-none focus:border-primary" id="warning-filter">
+<option selected="" value="all">Tất cả phiên (42)</option>
+<option value="flagged">Phiên có cảnh báo (≥ 1 điểm) (5)</option>
+<option value="normal">Bình thường (0 điểm) (37)</option>
+</select>
+</div>
+<!-- Action Buttons -->
+<div class="md:col-span-3 flex items-center gap-2">
+<button class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-outline bg-surface text-label-lg font-label-lg text-ink hover:bg-surface-container-low transition-all duration-150" id="refresh-btn" type="button">
+<span class="material-symbols-outlined text-[18px]" data-icon="refresh">refresh</span>
+<span>Làm mới</span>
+</button>
+<button class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-outline bg-surface text-label-lg font-label-lg text-ink hover:bg-surface-container-low transition-all duration-150" type="button">
+<span class="material-symbols-outlined text-[18px]" data-icon="download">download</span>
+<span>Xuất CSV</span>
+</button>
+</div>
+</div>
+</section>
+<!-- 4 Summary Metric Cards -->
+<section aria-label="Chỉ số tóm tắt" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+<div class="bg-surface border border-outline rounded-xl px-4 py-3">
+<div class="text-caption font-caption text-on-surface-variant">Tổng số phiên</div>
+<div class="text-metric-lg font-metric-lg text-ink mt-1">42</div>
+</div>
+<div class="bg-surface border border-outline rounded-xl px-4 py-3">
+<div class="text-caption font-caption text-on-surface-variant">Đang thi</div>
+<div class="text-metric-lg font-metric-lg text-primary mt-1">3</div>
+</div>
+<div class="bg-surface border border-outline rounded-xl px-4 py-3">
+<div class="text-caption font-caption text-on-surface-variant">Đã chốt</div>
+<div class="text-metric-lg font-metric-lg text-success-ink mt-1">39</div>
+</div>
+<div class="bg-surface border border-outline rounded-xl px-4 py-3">
+<div class="flex items-center justify-between">
+<span class="text-caption font-caption text-on-surface-variant">Phiên có cảnh báo</span>
+<span class="px-2 py-0.5 rounded-full text-caption font-caption font-medium bg-review-tint text-review-ink">Cần rà soát</span>
+</div>
+<div class="text-metric-lg font-metric-lg text-review-ink mt-1">5</div>
+</div>
+</section>
+<!-- Exam Sessions Table -->
+<section class="bg-surface border border-outline rounded-xl overflow-hidden">
+<div class="px-4 py-3 border-b border-outline flex items-center justify-between">
+<h2 class="text-title-md font-title-md text-ink">Danh sách phiên thi</h2>
+<span class="text-caption font-caption text-on-surface-variant">Chọn một dòng để xem chi tiết rà soát</span>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-surface-container-low border-b border-outline">
+<th class="px-4 py-2.5 text-caption font-caption font-semibold text-on-surface-variant">Mã thí sinh</th>
+<th class="px-4 py-2.5 text-caption font-caption font-semibold text-on-surface-variant">Trạng thái</th>
+<th class="px-4 py-2.5 text-caption font-caption font-semibold text-on-surface-variant">Điểm bài</th>
+<th class="px-4 py-2.5 text-caption font-caption font-semibold text-on-surface-variant">Điểm bất thường</th>
+<th class="px-4 py-2.5 text-caption font-caption font-semibold text-on-surface-variant">Giờ chốt (UTC+7)</th>
+<th class="px-4 py-2.5 text-caption font-caption font-semibold text-on-surface-variant text-right">Rà soát</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline" id="session-table-body">
+<!-- Row 1: Flagged & Selected -->
+<tr class="session-row bg-primary-tint/30 cursor-pointer hover:bg-surface-container-low transition-colors" data-score="3" data-session="SV20210412">
+<td class="px-4 py-3 text-body-md font-body-md font-semibold text-ink">SV20210412</td>
+<td class="px-4 py-3">
+<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-caption font-caption font-medium bg-surface-container text-ink">Đã nộp</span>
+</td>
+<td class="px-4 py-3 text-body-md font-body-md text-ink">7.5</td>
+<td class="px-4 py-3">
+<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-caption font-caption font-semibold bg-review-tint text-review-ink">3 / 4</span>
+</td>
+<td class="px-4 py-3 text-body-md font-body-md text-on-surface-variant">14:28:12</td>
+<td class="px-4 py-3 text-right">
+<span class="text-label-lg font-label-lg text-primary">Đang xem</span>
+</td>
+</tr>
+<!-- Row 2: In Progress (null score) -->
+<tr class="session-row cursor-pointer hover:bg-surface-container-low transition-colors" data-score="1" data-session="SV20210885">
+<td class="px-4 py-3 text-body-md font-body-md font-semibold text-ink">SV20210885</td>
+<td class="px-4 py-3">
+<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-caption font-caption font-medium bg-primary-tint text-primary">Đang thi</span>
+</td>
+<td class="px-4 py-3 text-body-md font-body-md text-on-surface-variant italic">null</td>
+<td class="px-4 py-3">
+<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-caption font-caption font-semibold bg-review-tint text-review-ink">1 / 4</span>
+</td>
+<td class="px-4 py-3 text-body-md font-body-md text-on-surface-variant">—</td>
+<td class="px-4 py-3 text-right">
+<span class="text-label-lg font-label-lg text-on-surface-variant">Chi tiết</span>
+</td>
+</tr>
+<!-- Row 3: Timed out -->
+<tr class="session-row cursor-pointer hover:bg-surface-container-low transition-colors" data-score="2" data-session="SV20210193">
+<td class="px-4 py-3 text-body-md font-body-md font-semibold text-ink">SV20210193</td>
+<td class="px-4 py-3">
+<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-caption font-caption font-medium bg-warning-tint text-warning-ink">Hết giờ</span>
+</td>
+<td class="px-4 py-3 text-body-md font-body-md text-ink">6.0</td>
+<td class="px-4 py-3">
+<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-caption font-caption font-semibold bg-review-tint text-review-ink">2 / 4</span>
+</td>
+<td class="px-4 py-3 text-body-md font-body-md text-on-surface-variant">14:30:00</td>
+<td class="px-4 py-3 text-right">
+<span class="text-label-lg font-label-lg text-on-surface-variant">Chi tiết</span>
+</td>
+</tr>
+<!-- Row 4: Normal -->
+<tr class="session-row cursor-pointer hover:bg-surface-container-low transition-colors" data-score="0" data-session="SV20210504">
+<td class="px-4 py-3 text-body-md font-body-md font-semibold text-ink">SV20210504</td>
+<td class="px-4 py-3">
+<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-caption font-caption font-medium bg-surface-container text-ink">Đã nộp</span>
+</td>
+<td class="px-4 py-3 text-body-md font-body-md text-ink">9.0</td>
+<td class="px-4 py-3">
+<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-caption font-caption font-medium bg-surface-container-low text-on-surface-variant">0 / 4</span>
+</td>
+<td class="px-4 py-3 text-body-md font-body-md text-on-surface-variant">14:25:44</td>
+<td class="px-4 py-3 text-right">
+<span class="text-label-lg font-label-lg text-on-surface-variant">Chi tiết</span>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<!-- Session Review Details (R01-R04) -->
+<section class="bg-surface border border-outline rounded-xl p-5 space-y-4" id="review-detail-panel">
+<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-3 border-b border-outline">
+<div>
+<h2 class="text-title-md font-title-md text-ink">Chi tiết rà soát phiên: <span class="text-primary" id="detail-student-id">SV20210412</span></h2>
+<p class="text-caption font-caption text-on-surface-variant mt-0.5">Các chỉ số dưới đây ghi nhận sự kiện kỹ thuật theo ngưỡng cấu hình, dùng để giảng viên đối chiếu và rà soát thêm.</p>
+</div>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-caption font-caption font-semibold bg-review-tint text-review-ink self-start sm:self-auto">
+<span class="material-symbols-outlined text-[16px]" data-icon="info">info</span>
+<span>Điểm bất thường: 3 / 4</span>
+</span>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+<!-- Rule R01 -->
+<div class="border border-outline rounded-xl p-3.5 bg-surface flex items-start justify-between gap-3">
+<div>
+<div class="flex items-center gap-2">
+<span class="text-label-lg font-label-lg text-ink">R01</span>
+<span class="text-body-md font-body-md text-ink">Mất kết nối mạng liên tục</span>
+</div>
+<div class="text-caption font-caption text-on-surface-variant mt-1">Quan sát: 0 lần • Ngưỡng: ≥ 2 lần</div>
+</div>
+<span class="px-2.5 py-0.5 rounded-full text-caption font-caption font-medium bg-surface-container-low text-on-surface-variant shrink-0">Đạt ngưỡng</span>
+</div>
+<!-- Rule R02 -->
+<div class="border border-outline rounded-xl p-3.5 bg-review-tint/40 flex items-start justify-between gap-3">
+<div>
+<div class="flex items-center gap-2">
+<span class="text-label-lg font-label-lg text-review-ink">R02</span>
+<span class="text-body-md font-body-md text-ink">Thoát toàn màn hình</span>
+</div>
+<div class="text-caption font-caption text-on-surface-variant mt-1">Quan sát: <strong class="text-review-ink">2 lần</strong> • Ngưỡng: ≥ 1 lần</div>
+</div>
+<span class="px-2.5 py-0.5 rounded-full text-caption font-caption font-semibold bg-review-tint text-review-ink shrink-0">Vượt ngưỡng</span>
+</div>
+<!-- Rule R03 (Explicitly requested example) -->
+<div class="border border-outline rounded-xl p-3.5 bg-review-tint/40 flex items-start justify-between gap-3">
+<div>
+<div class="flex items-center gap-2">
+<span class="text-label-lg font-label-lg text-review-ink">R03</span>
+<span class="text-body-md font-body-md text-ink">Chuyển nền ≥ 2 lần</span>
+</div>
+<div class="text-caption font-caption text-on-surface-variant mt-1">Quan sát: <strong class="text-review-ink">3 lần</strong> • Ngưỡng: 2 lần</div>
+</div>
+<span class="px-2.5 py-0.5 rounded-full text-caption font-caption font-semibold bg-review-tint text-review-ink shrink-0">Vượt ngưỡng</span>
+</div>
+<!-- Rule R04 -->
+<div class="border border-outline rounded-xl p-3.5 bg-review-tint/40 flex items-start justify-between gap-3">
+<div>
+<div class="flex items-center gap-2">
+<span class="text-label-lg font-label-lg text-review-ink">R04</span>
+<span class="text-body-md font-body-md text-ink">Thay đổi thiết bị / IP giữa phiên</span>
+</div>
+<div class="text-caption font-caption text-on-surface-variant mt-1">Quan sát: <strong class="text-review-ink">1 lần</strong> • Ngưỡng: ≥ 1 lần</div>
+</div>
+<span class="px-2.5 py-0.5 rounded-full text-caption font-caption font-semibold bg-review-tint text-review-ink shrink-0">Vượt ngưỡng</span>
+</div>
+</div>
+</section>
+</main>
+</div>
+<script>
+    // Lightweight timestamp updater for UTC+7
+    function updateTimestamp() {
+      const now = new Date();
+      const utc7 = new Date(now.getTime() + (7 * 60 * 60 * 1000) + (now.getTimezoneOffset() * 60 * 1000));
+      const hh = String(utc7.getHours()).padStart(2, '0');
+      const mm = String(utc7.getMinutes()).padStart(2, '0');
+      const ss = String(utc7.getSeconds()).padStart(2, '0');
+      const el = document.getElementById('last-updated');
+      if (el) el.textContent = `Cập nhật: ${hh}:${mm}:${ss} (UTC+7)`;
+    }
+
+    document.getElementById('refresh-btn')?.addEventListener('click', updateTimestamp);
+    setInterval(updateTimestamp, 5000);
+
+    // Row selection highlight
+    document.querySelectorAll('.session-row').forEach(row => {
+      row.addEventListener('click', () => {
+        document.querySelectorAll('.session-row').forEach(r => r.classList.remove('bg-primary-tint/30'));
+        row.classList.add('bg-primary-tint/30');
+        const id = row.getAttribute('data-session');
+        const detailId = document.getElementById('detail-student-id');
+        if (detailId && id) detailId.textContent = id;
+      });
+    });
+  </script>
+</body></html>

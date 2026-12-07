@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+
+<html lang="vi"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Đăng nhập - ATBMTT Giảng viên</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "ink": "#0F172A",
+            "on-tertiary-container": "#e2ad74",
+            "background": "#f7fafc",
+            "secondary-container": "#d5e3fc",
+            "error-tint": "#FEF2F2",
+            "tertiary-container": "#654011",
+            "primary-tint": "#E0F2FE",
+            "error-container": "#ffdad6",
+            "on-primary-fixed-variant": "#154c63",
+            "error": "#ba1a1a",
+            "on-error-container": "#93000a",
+            "surface-container-high": "#e5e9eb",
+            "on-secondary-fixed-variant": "#3a485b",
+            "on-secondary": "#ffffff",
+            "inverse-on-surface": "#eef1f3",
+            "on-secondary-container": "#57657a",
+            "secondary-fixed-dim": "#b9c7df",
+            "surface-container-low": "#f1f4f6",
+            "warning-ink": "#92400E",
+            "surface-variant": "#e0e3e5",
+            "secondary": "#515f74",
+            "warning-fill": "#FEF3C7",
+            "surface-dim": "#d7dadc",
+            "outline-variant": "#c1c7cd",
+            "warning-tint": "#FFFBEB",
+            "on-tertiary-fixed-variant": "#633f10",
+            "tertiary-fixed": "#ffddbb",
+            "review-tint": "#FFF7ED",
+            "secondary-fixed": "#d5e3fc",
+            "tertiary-fixed-dim": "#f3bc82",
+            "error-ink": "#991B1B",
+            "surface-bright": "#f7fafc",
+            "inverse-primary": "#9ccde8",
+            "on-background": "#181c1e",
+            "outline": "#E2E8F0",
+            "field": "#F8FAFC",
+            "review-ink": "#C2410C",
+            "primary-fixed-dim": "#9ccde8",
+            "error-fill": "#FEE2E2",
+            "on-surface-variant": "#41484c",
+            "on-surface": "#181c1e",
+            "primary-fixed": "#c1e8ff",
+            "surface-container": "#ebeef0",
+            "on-error": "#ffffff",
+            "surface-tint": "#32647c",
+            "inverse-surface": "#2d3133",
+            "on-primary": "#ffffff",
+            "primary": "#003649",
+            "tertiary": "#4a2a00",
+            "primary-container": "#164d64",
+            "on-secondary-fixed": "#0d1c2e",
+            "surface": "#FFFFFF",
+            "surface-container-highest": "#e0e3e5",
+            "on-primary-container": "#8cbdd8",
+            "on-tertiary": "#ffffff",
+            "success-ink": "#15803D",
+            "on-tertiary-fixed": "#2b1700",
+            "on-primary-fixed": "#001e2b",
+            "surface-container-lowest": "#ffffff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-sm": "0.5rem",
+            "space-md": "0.75rem",
+            "margin": "1.5rem",
+            "space-lg": "1rem",
+            "gutter": "1rem",
+            "space-xs": "0.25rem",
+            "space-xl": "1.5rem"
+          },
+          "fontFamily": {
+            "label-lg": ["Inter"],
+            "title-lg": ["Inter"],
+            "headline-lg": ["Inter"],
+            "body-lg": ["Inter"],
+            "caption": ["Inter"],
+            "metric-md": ["Inter"],
+            "body-md": ["Inter"],
+            "title-md": ["Inter"],
+            "headline-sm": ["Inter"],
+            "metric-lg": ["Inter"]
+          },
+          "fontSize": {
+            "label-lg": ["14px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "title-lg": ["20px", { "lineHeight": "28px", "fontWeight": "600" }],
+            "headline-lg": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "caption": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+            "metric-md": ["22px", { "lineHeight": "28px", "fontWeight": "700" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "title-md": ["16px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "headline-sm": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "metric-lg": ["24px", { "lineHeight": "32px", "fontWeight": "700" }]
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-background text-ink min-h-screen flex flex-col items-center justify-center p-4 antialiased">
+<main class="w-full max-w-md">
+<div class="bg-surface border border-outline rounded-xl p-8">
+<div class="flex flex-col items-center text-center mb-6">
+<div class="w-12 h-12 rounded-xl bg-primary-tint flex items-center justify-center mb-4">
+<span class="material-symbols-outlined text-primary-container" style="font-variation-settings: 'FILL' 1;">shield</span>
+</div>
+<h1 class="font-headline-sm text-headline-sm text-ink">ATBMTT Giảng viên</h1>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1">Đăng nhập bảng điều khiển giám sát &amp; rà soát kỳ thi</p>
+</div>
+<div class="bg-field border border-outline rounded-lg p-3 mb-6 flex items-start gap-2.5">
+<span class="material-symbols-outlined text-primary-container text-lg shrink-0 mt-0.5">info</span>
+<p class="font-caption text-caption text-on-surface-variant leading-relaxed">
+          Chỉ dành cho tài khoản giảng viên được phân quyền. Phiên đăng nhập được lưu bảo mật.
+        </p>
+</div>
+<form class="space-y-4" id="login-form" novalidate="">
+<div>
+<label class="block font-label-lg text-label-lg text-ink mb-1.5" for="username">
+            Tên đăng nhập
+          </label>
+<input autocomplete="username" class="w-full bg-field border border-outline rounded-xl px-3.5 py-2.5 font-body-md text-body-md text-ink placeholder:text-on-surface-variant/60 focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-colors" id="username" name="username" placeholder="Nhập mã giảng viên hoặc email" required="" type="text"/>
+</div>
+<div>
+<label class="block font-label-lg text-label-lg text-ink mb-1.5" for="password">
+            Mật khẩu
+          </label>
+<div class="relative">
+<input autocomplete="current-password" class="w-full bg-field border border-outline rounded-xl pl-3.5 pr-11 py-2.5 font-body-md text-body-md text-ink placeholder:text-on-surface-variant/60 focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-colors" id="password" name="password" placeholder="Nhập mật khẩu" required="" type="password"/>
+<button aria-label="Hiện mật khẩu" class="absolute inset-y-0 right-0 px-3 flex items-center text-on-surface-variant hover:text-ink focus:outline-none focus:text-primary-container transition-colors" id="toggle-password" type="button">
+<span class="material-symbols-outlined text-xl" id="eye-icon">visibility</span>
+</button>
+</div>
+</div>
+<div class="pt-2">
+<button class="w-full bg-primary-container hover:bg-primary text-on-primary font-label-lg text-label-lg py-2.5 px-4 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary-container focus:ring-offset-2 transition-colors flex items-center justify-center gap-2" id="submit-btn" type="submit">
+<span>Đăng nhập</span>
+</button>
+</div>
+</form>
+</div>
+<p class="text-center font-caption text-caption text-on-surface-variant mt-6">
+      Hệ thống giám sát thi trắc nghiệm • UTC+7
+    </p>
+</main>
+<script>
+    const togglePasswordBtn = document.getElementById('toggle-password');
+    const passwordInput = document.getElementById('password');
+    const eyeIcon = document.getElementById('eye-icon');
+
+    togglePasswordBtn.addEventListener('click', () => {
+      const isPassword = passwordInput.type === 'password';
+      passwordInput.type = isPassword ? 'text' : 'password';
+      eyeIcon.textContent = isPassword ? 'visibility_off' : 'visibility';
+      togglePasswordBtn.setAttribute('aria-label', isPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu');
+    });
+
+    const loginForm = document.getElementById('login-form');
+    const submitBtn = document.getElementById('submit-btn');
+
+    loginForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!loginForm.checkValidity()) {
+        loginForm.reportValidity();
+        return;
+      }
+      submitBtn.disabled = true;
+      submitBtn.classList.add('opacity-80', 'cursor-not-allowed');
+      submitBtn.innerHTML = '<span>Đang xác thực...</span>';
+    });
+  </script>
+</body></html>

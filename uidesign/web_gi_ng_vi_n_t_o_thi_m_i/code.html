@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+
+<html lang="vi"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>ATBMTT Giảng viên - Tạo đề thi mới</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "inverse-on-surface": "#eef1f3",
+            "tertiary-container": "#654011",
+            "primary-container": "#164d64",
+            "review-tint": "#FFF7ED",
+            "review-ink": "#C2410C",
+            "warning-fill": "#FEF3C7",
+            "on-tertiary-fixed-variant": "#633f10",
+            "outline-variant": "#c1c7cd",
+            "error-container": "#ffdad6",
+            "primary-fixed-dim": "#9ccde8",
+            "secondary-fixed-dim": "#b9c7df",
+            "on-tertiary-container": "#e2ad74",
+            "on-primary-container": "#8cbdd8",
+            "on-tertiary": "#ffffff",
+            "secondary": "#515f74",
+            "surface-tint": "#32647c",
+            "primary-tint": "#E0F2FE",
+            "on-surface": "#181c1e",
+            "on-tertiary-fixed": "#2b1700",
+            "error-ink": "#991B1B",
+            "warning-ink": "#92400E",
+            "surface": "#FFFFFF",
+            "primary": "#003649",
+            "background": "#f7fafc",
+            "error-tint": "#FEF2F2",
+            "surface-container-highest": "#e0e3e5",
+            "error-fill": "#FEE2E2",
+            "surface-container": "#ebeef0",
+            "on-primary": "#ffffff",
+            "surface-container-high": "#e5e9eb",
+            "on-surface-variant": "#41484c",
+            "tertiary-fixed-dim": "#f3bc82",
+            "tertiary-fixed": "#ffddbb",
+            "inverse-primary": "#9ccde8",
+            "on-error": "#ffffff",
+            "on-secondary-fixed": "#0d1c2e",
+            "success-ink": "#15803D",
+            "field": "#F8FAFC",
+            "ink": "#0F172A",
+            "secondary-fixed": "#d5e3fc",
+            "on-secondary": "#ffffff",
+            "on-background": "#181c1e",
+            "surface-variant": "#e0e3e5",
+            "on-secondary-fixed-variant": "#3a485b",
+            "tertiary": "#4a2a00",
+            "secondary-container": "#d5e3fc",
+            "surface-container-low": "#f1f4f6",
+            "warning-tint": "#FFFBEB",
+            "primary-fixed": "#c1e8ff",
+            "on-error-container": "#93000a",
+            "surface-bright": "#f7fafc",
+            "on-secondary-container": "#57657a",
+            "on-primary-fixed": "#001e2b",
+            "inverse-surface": "#2d3133",
+            "surface-dim": "#d7dadc",
+            "surface-container-lowest": "#ffffff",
+            "error": "#ba1a1a",
+            "on-primary-fixed-variant": "#154c63",
+            "outline": "#E2E8F0"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-sm": "0.5rem",
+            "space-xl": "1.5rem",
+            "space-md": "0.75rem",
+            "space-xs": "0.25rem",
+            "margin": "1.5rem",
+            "space-lg": "1rem",
+            "gutter": "1rem"
+          },
+          "fontFamily": {
+            "metric-md": ["Inter"],
+            "body-md": ["Inter"],
+            "caption": ["Inter"],
+            "metric-lg": ["Inter"],
+            "headline-lg": ["Inter"],
+            "label-lg": ["Inter"],
+            "body-lg": ["Inter"],
+            "title-lg": ["Inter"],
+            "title-md": ["Inter"],
+            "headline-sm": ["Inter"]
+          },
+          "fontSize": {
+            "metric-md": ["22px", { "lineHeight": "28px", "fontWeight": "700" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "caption": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+            "metric-lg": ["24px", { "lineHeight": "32px", "fontWeight": "700" }],
+            "headline-lg": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "label-lg": ["14px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "title-lg": ["20px", { "lineHeight": "28px", "fontWeight": "600" }],
+            "title-md": ["16px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "headline-sm": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-background min-h-screen flex">
+<!-- SideNavBar -->
+<aside class="hidden md:flex flex-col fixed left-0 top-0 h-screen w-64 bg-surface dark:bg-inverse-surface border-r border-outline dark:border-outline-variant z-30">
+<div class="flex flex-col justify-between h-full px-4 py-6">
+<div class="space-y-6">
+<!-- Header Profile -->
+<div class="flex items-center gap-3 px-2">
+<img alt="Ảnh đại diện giảng viên" class="w-10 h-10 rounded-full object-cover border border-outline shrink-0" data-alt="A clean, professional portrait of a Vietnamese university lecturer in their late 30s wearing smart casual business attire, set against a soft neutral light gray office background. High-key natural lighting, crisp corporate modern aesthetic, calm and trustworthy expression, matching a minimalist light-mode academic dashboard." src="https://lh3.googleusercontent.com/aida-public/AB6AXuA5uSS3mAW6EpBLG-HfzHVPFuktnZPeOLg8m7pAnKdmQ96Y7Nz53IICT7N9sUf0SNuMGbXVh3rP8fbvZNHlG1LYO8sWu8WIGEMRi6nJvh2aWYwfu50D1__gMEug_OEfCIt82KYQqGHLTolfEbwLvxW6E7CdOlU0dqr_XXpQAuklLUKgBRAE0bMhtcEF6_DU8JNwGCwpo-UfHKK-Dq1Ty_AXbIBcyGQ1TCVh-zJwAF7Z"/>
+<div class="min-w-0">
+<div class="text-title-md font-title-md text-primary dark:text-inverse-primary truncate">Giảng viên ATBMTT</div>
+<div class="text-caption font-caption text-on-surface-variant truncate">Hệ thống giám sát thi</div>
+</div>
+</div>
+<!-- Navigation Tabs -->
+<nav aria-label="Điều hướng chính" class="space-y-1.5">
+<a class="flex items-center gap-3 py-2.5 rounded-lg text-label-lg font-label-lg text-on-surface-variant dark:text-inverse-on-surface pl-3 hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-primary dark:hover:text-inverse-primary active:scale-98 transition-all duration-150" href="#">
+<span class="material-symbols-outlined text-[20px]">analytics</span>
+<span>Kết quả &amp; Cảnh báo</span>
+</a>
+<a aria-current="page" class="flex items-center gap-3 py-2.5 rounded-lg text-label-lg font-label-lg text-primary dark:text-inverse-primary border-l-2 border-primary dark:border-inverse-primary pl-3 bg-primary-tint/50 hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-primary dark:hover:text-inverse-primary active:scale-98 transition-all duration-150" href="#">
+<span class="material-symbols-outlined text-[20px]">post_add</span>
+<span>Tạo đề thi mới</span>
+</a>
+</nav>
+</div>
+<!-- Footer Tab -->
+<div class="pt-4 border-t border-outline">
+<a class="flex items-center gap-3 py-2.5 rounded-lg text-label-lg font-label-lg text-on-surface-variant dark:text-inverse-on-surface pl-3 hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-primary dark:hover:text-inverse-primary active:scale-98 transition-all duration-150" href="#">
+<span class="material-symbols-outlined text-[20px]">logout</span>
+<span>Đăng xuất</span>
+</a>
+</div>
+</div>
+</aside>
+<!-- Main Wrapper -->
+<div class="flex-1 md:ml-64 flex flex-col min-w-0">
+<!-- TopNavBar -->
+<header class="sticky top-0 z-20 w-full bg-surface dark:bg-inverse-surface shadow-sm">
+<div class="flex justify-between items-center w-full px-6 py-3">
+<div class="flex items-center gap-8">
+<span class="text-title-lg font-title-lg font-bold tracking-tight text-primary dark:text-inverse-primary">ATBMTT Giảng viên</span>
+<nav aria-label="Điều hướng đầu trang" class="hidden md:flex items-center gap-6">
+<a class="text-label-lg font-label-lg text-on-surface-variant dark:text-inverse-on-surface hover:text-primary dark:hover:text-inverse-primary active:opacity-80 transition-all duration-150" href="#">Kết quả &amp; Cảnh báo</a>
+<a aria-current="page" class="text-label-lg font-label-lg text-primary dark:text-inverse-primary border-b-2 border-primary dark:border-inverse-primary pb-1 hover:text-primary dark:hover:text-inverse-primary active:opacity-80 transition-all duration-150" href="#">Tạo đề thi mới</a>
+</nav>
+</div>
+<div class="flex items-center gap-3">
+<button class="hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary-container text-on-primary text-label-lg font-label-lg hover:opacity-95 active:opacity-80 transition-all duration-150" onclick="scrollToSubmit()" type="button">
+<span class="material-symbols-outlined text-[18px]">add_circle</span>
+<span>Tạo đề thi</span>
+</button>
+<button aria-label="Thông báo" class="p-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-primary transition-colors" type="button">
+<span class="material-symbols-outlined text-[22px]">notifications</span>
+</button>
+<button aria-label="Trợ giúp" class="p-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-primary transition-colors" type="button">
+<span class="material-symbols-outlined text-[22px]">help_outline</span>
+</button>
+<img alt="Ảnh đại diện giảng viên" class="w-8 h-8 rounded-full object-cover border border-outline md:hidden" data-alt="A clean, professional portrait of a Vietnamese university lecturer in their late 30s wearing smart casual business attire, set against a soft neutral light gray office background. High-key natural lighting, crisp corporate modern aesthetic, calm and trustworthy expression, matching a minimalist light-mode academic dashboard." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAc84Zz60C5Tcn7s8RPZLU8Z0C03Tqj_AzfBZOiZHDkNQS79qBOCsXNZ-4jsEWWLscXO8ZIqKkV0dYwjSMFPQbd99zyjp3JMH_RCxXYtXEh9zm9CMTpeK3l43m_EN_G9OENeEoCvilSz9HBhgv78RzvCG35mrDnNHlX_KA17LqBnu570NTxrU9vDP11Uj9LZg0Cjt-VXN118t2TtSrkMhKWhfD01NGDSqHPDe_kcDJc"/>
+</div>
+</div>
+</header>
+<!-- Main Content -->
+<main class="flex-1 p-6 lg:p-8 max-w-6xl w-full mx-auto space-y-6">
+<!-- Page Header -->
+<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+<div>
+<h1 class="text-headline-lg font-headline-lg text-ink">Tạo đề thi mới</h1>
+<p class="text-body-md font-body-md text-on-surface-variant mt-1">
+            Thiết lập thông tin đề thi, tải lên ngân hàng câu hỏi (CSV/JSON) và phân công danh sách thí sinh.
+          </p>
+</div>
+<button class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-surface border border-outline text-ink text-label-lg font-label-lg hover:bg-surface-container-low transition-colors self-start sm:self-auto" onclick="downloadSampleCSV()" type="button">
+<span class="material-symbols-outlined text-[18px] text-primary">download</span>
+<span>Tải file mẫu (CSV)</span>
+</button>
+</div>
+<!-- Confirmation Banner (Hidden by default) -->
+<div class="hidden rounded-xl border border-success-ink/30 bg-primary-tint p-4 flex items-start gap-3" id="confirmationBanner">
+<span class="material-symbols-outlined text-success-ink text-[22px] mt-0.5">check_circle</span>
+<div class="flex-1">
+<h3 class="text-title-md font-title-md text-primary">Tạo đề thi thành công!</h3>
+<p class="text-body-md font-body-md text-on-surface mt-1" id="confirmationDetails"></p>
+</div>
+<button class="text-on-surface-variant hover:text-ink p-1" onclick="document.getElementById('confirmationBanner').classList.add('hidden')" type="button">
+<span class="material-symbols-outlined text-[18px]">close</span>
+</button>
+</div>
+<!-- Form Section -->
+<form class="space-y-6" id="createExamForm" onsubmit="handleCreateExam(event)">
+<!-- Card 1: Thông tin cơ bản -->
+<section class="bg-surface border border-outline rounded-xl p-6 space-y-5">
+<div class="flex items-center gap-2 pb-3 border-b border-outline">
+<span class="material-symbols-outlined text-primary text-[20px]">edit_document</span>
+<h2 class="text-title-md font-title-md text-ink">1. Thông tin đề thi</h2>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-12 gap-5">
+<!-- Mã đề (tùy chọn) -->
+<div class="md:col-span-3">
+<label class="block text-label-lg font-label-lg text-ink mb-1.5" for="examCode">
+                Mã đề <span class="text-on-surface-variant font-normal">(tùy chọn)</span>
+</label>
+<input class="w-full px-3.5 py-2.5 rounded-xl bg-field border border-outline text-body-md font-body-md text-ink placeholder:text-on-surface-variant/60 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary" id="examCode" name="examCode" placeholder="VD: ATBM-2025-01" type="text"/>
+</div>
+<!-- Tên đề thi -->
+<div class="md:col-span-6">
+<label class="block text-label-lg font-label-lg text-ink mb-1.5" for="examTitle">
+                Tên đề thi <span class="text-error-ink">*</span>
+</label>
+<input class="w-full px-3.5 py-2.5 rounded-xl bg-field border border-outline text-body-md font-body-md text-ink placeholder:text-on-surface-variant/60 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary" id="examTitle" name="examTitle" placeholder="VD: Kiểm tra giữa kỳ An toàn bảo mật thông tin" required="" type="text"/>
+</div>
+<!-- Thời lượng (phút) -->
+<div class="md:col-span-3">
+<label class="block text-label-lg font-label-lg text-ink mb-1.5" for="examDuration">
+                Thời lượng (phút) <span class="text-error-ink">*</span>
+</label>
+<input class="w-full px-3.5 py-2.5 rounded-xl bg-field border border-outline text-body-md font-body-md text-ink focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary" id="examDuration" max="300" min="5" name="examDuration" required="" type="number" value="45"/>
+</div>
+</div>
+</section>
+<!-- Card 2: Tải lên tệp câu hỏi & Phân công thí sinh -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+<!-- Upload Câu hỏi (7 cols) -->
+<section class="lg:col-span-7 bg-surface border border-outline rounded-xl p-6 flex flex-col justify-between space-y-4">
+<div class="space-y-4">
+<div class="flex items-center justify-between pb-3 border-b border-outline">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-[20px]">upload_file</span>
+<h2 class="text-title-md font-title-md text-ink">2. Tải lên tệp câu hỏi (CSV / JSON)</h2>
+</div>
+<button class="text-label-lg font-label-lg text-primary hover:underline" onclick="loadSampleQuestions()" type="button">
+                  Dùng dữ liệu mẫu
+                </button>
+</div>
+<label class="flex flex-col items-center justify-center w-full h-44 border-2 border-dashed border-outline rounded-xl bg-field hover:bg-surface-container-low cursor-pointer transition-colors p-4 text-center" for="questionFile">
+<span class="material-symbols-outlined text-[36px] text-primary mb-2">cloud_upload</span>
+<p class="text-label-lg font-label-lg text-ink">Chọn tệp CSV hoặc JSON từ máy tính</p>
+<p class="text-caption font-caption text-on-surface-variant mt-1">Hỗ trợ định dạng .csv, .json (tối đa 5MB)</p>
+<span class="mt-2 text-caption font-caption text-primary font-medium hidden" id="fileNameDisplay"></span>
+<input accept=".csv,.json" class="hidden" id="questionFile" onchange="handleFileUpload(event)" type="file"/>
+</label>
+</div>
+<div class="flex items-center justify-between text-caption font-caption text-on-surface-variant bg-surface-container-low px-3.5 py-2.5 rounded-lg">
+<span>Cấu trúc cột: <strong class="text-ink">STT, Nội dung, A, B, C, D, Đáp án đúng</strong></span>
+<span class="px-2 py-0.5 rounded-full bg-primary-tint text-primary font-semibold" id="questionCountBadge">4 câu hỏi</span>
+</div>
+</section>
+<!-- Phân công thí sinh (5 cols) -->
+<section class="lg:col-span-5 bg-surface border border-outline rounded-xl p-6 flex flex-col space-y-4">
+<div class="flex items-center justify-between pb-3 border-b border-outline">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-[20px]">group</span>
+<h2 class="text-title-md font-title-md text-ink">3. Phân công thí sinh</h2>
+</div>
+<span class="text-caption font-caption text-on-surface-variant" id="selectedStudentsCount">Tất cả thí sinh</span>
+</div>
+<p class="text-caption font-caption text-on-surface-variant">
+              Chọn danh sách thí sinh được phép làm bài, hoặc <strong>để trống</strong> để giao cho tất cả thí sinh trong lớp.
+            </p>
+<!-- Search Students -->
+<div class="relative">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2">search</span>
+<input class="w-full pl-9 pr-3 py-2 rounded-xl bg-field border border-outline text-body-md font-body-md text-ink placeholder:text-on-surface-variant/60 focus:outline-none focus:border-primary" id="studentSearch" oninput="filterStudents()" placeholder="Tìm theo mã SV hoặc họ tên..." type="text"/>
+</div>
+<!-- Student Checkbox List -->
+<div class="flex-1 max-h-40 overflow-y-auto space-y-1.5 pr-1" id="studentList">
+<label class="student-item flex items-center gap-2.5 p-2 rounded-lg hover:bg-surface-container-low cursor-pointer">
+<input class="rounded border-outline text-primary focus:ring-primary" name="students" onchange="updateStudentCount()" type="checkbox" value="B21DCAT001 - Nguyễn Văn An"/>
+<span class="text-body-md font-body-md text-ink">B21DCAT001 - Nguyễn Văn An</span>
+</label>
+<label class="student-item flex items-center gap-2.5 p-2 rounded-lg hover:bg-surface-container-low cursor-pointer">
+<input class="rounded border-outline text-primary focus:ring-primary" name="students" onchange="updateStudentCount()" type="checkbox" value="B21DCAT014 - Trần Thị Bình"/>
+<span class="text-body-md font-body-md text-ink">B21DCAT014 - Trần Thị Bình</span>
+</label>
+<label class="student-item flex items-center gap-2.5 p-2 rounded-lg hover:bg-surface-container-low cursor-pointer">
+<input class="rounded border-outline text-primary focus:ring-primary" name="students" onchange="updateStudentCount()" type="checkbox" value="B21DCAT029 - Lê Hoàng Cường"/>
+<span class="text-body-md font-body-md text-ink">B21DCAT029 - Lê Hoàng Cường</span>
+</label>
+<label class="student-item flex items-center gap-2.5 p-2 rounded-lg hover:bg-surface-container-low cursor-pointer">
+<input class="rounded border-outline text-primary focus:ring-primary" name="students" onchange="updateStudentCount()" type="checkbox" value="B21DCAT042 - Phạm Minh Đức"/>
+<span class="text-body-md font-body-md text-ink">B21DCAT042 - Phạm Minh Đức</span>
+</label>
+<label class="student-item flex items-center gap-2.5 p-2 rounded-lg hover:bg-surface-container-low cursor-pointer">
+<input class="rounded border-outline text-primary focus:ring-primary" name="students" onchange="updateStudentCount()" type="checkbox" value="B21DCAT058 - Vũ Thị Hạnh"/>
+<span class="text-body-md font-body-md text-ink">B21DCAT058 - Vũ Thị Hạnh</span>
+</label>
+</div>
+</section>
+</div>
+<!-- Card 3: Xem trước câu hỏi -->
+<section class="bg-surface border border-outline rounded-xl p-6 space-y-4">
+<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-3 border-b border-outline">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-[20px]">preview</span>
+<h2 class="text-title-md font-title-md text-ink">4. Xem trước câu hỏi</h2>
+</div>
+<span class="text-caption font-caption text-on-surface-variant">Hiển thị danh sách câu hỏi đã đọc từ tệp</span>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="border-b border-outline bg-surface-container-low">
+<th class="py-3 px-4 text-label-lg font-label-lg text-ink w-16">STT</th>
+<th class="py-3 px-4 text-label-lg font-label-lg text-ink">Nội dung câu hỏi</th>
+<th class="py-3 px-4 text-label-lg font-label-lg text-ink w-32 text-center">Số lựa chọn</th>
+<th class="py-3 px-4 text-label-lg font-label-lg text-ink w-32 text-center">Đáp án đúng</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline text-body-md font-body-md" id="previewTableBody">
+<!-- Populated by JS -->
+</tbody>
+</table>
+</div>
+</section>
+<!-- Submit Action Bar -->
+<div class="flex items-center justify-end gap-3 pt-2">
+<button class="px-5 py-2.5 rounded-lg bg-surface border border-outline text-ink text-label-lg font-label-lg hover:bg-surface-container-low transition-colors" onclick="resetForm()" type="reset">
+            Làm mới
+          </button>
+<button class="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg bg-primary-container text-on-primary text-label-lg font-label-lg hover:opacity-95 active:opacity-80 transition-all duration-150" id="submitExamBtn" type="submit">
+<span class="material-symbols-outlined text-[18px]">check_circle</span>
+<span>Tạo đề thi</span>
+</button>
+</div>
+</form>
+</main>
+</div>
+<script>
+    const defaultQuestions = [
+      { stt: 1, content: "Thuật toán mã hóa đối xứng nào sử dụng độ dài khóa 128, 192 hoặc 256 bit?", optionsCount: 4, correct: "A (AES)" },
+      { stt: 2, content: "Trong mô hình CIA của An toàn thông tin, chữ 'I' đại diện cho yếu tố nào?", optionsCount: 4, correct: "B (Integrity)" },
+      { stt: 3, content: "Hàm băm SHA-256 tạo ra chuỗi giá trị băm có độ dài cố định bao nhiêu bit?", optionsCount: 4, correct: "C (256 bit)" },
+      { stt: 4, content: "Giao thức nào thường được sử dụng để thiết lập kết nối bảo mật giữa trình duyệt và máy chủ web?", optionsCount: 4, correct: "D (TLS/HTTPS)" }
+    ];
+
+    let currentQuestions = [...defaultQuestions];
+
+    function renderPreviewTable(questions) {
+      const tbody = document.getElementById("previewTableBody");
+      const badge = document.getElementById("questionCountBadge");
+      badge.textContent = `${questions.length} câu hỏi`;
+
+      if (questions.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="4" class="py-8 text-center text-on-surface-variant">
+              Chưa có dữ liệu câu hỏi. Vui lòng tải lên tệp CSV/JSON hoặc nhấn "Dùng dữ liệu mẫu".
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = questions.map(q => `
+        <tr class="hover:bg-surface-container-low/60 transition-colors">
+          <td class="py-3 px-4 font-semibold text-ink">${q.stt}</td>
+          <td class="py-3 px-4 text-ink">${q.content}</td>
+          <td class="py-3 px-4 text-center text-on-surface-variant">${q.optionsCount}</td>
+          <td class="py-3 px-4 text-center">
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-caption font-caption font-semibold bg-primary-tint text-primary">
+              ${q.correct}
+            </span>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    function loadSampleQuestions() {
+      currentQuestions = [...defaultQuestions];
+      renderPreviewTable(currentQuestions);
+      const fileDisplay = document.getElementById("fileNameDisplay");
+      fileDisplay.textContent = "Đã nạp: ngan_hang_cau_hoi_atbmtt_mau.csv";
+      fileDisplay.classList.remove("hidden");
+    }
+
+    function handleFileUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const fileDisplay = document.getElementById("fileNameDisplay");
+      fileDisplay.textContent = `Đã chọn: ${file.name}`;
+      fileDisplay.classList.remove("hidden");
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          if (file.name.endsWith(".json")) {
+            const data = JSON.parse(e.target.result);
+            if (Array.isArray(data)) {
+              currentQuestions = data.map((item, idx) => ({
+                stt: item.stt || idx + 1,
+                content: item.content || item.question || "Câu hỏi không có nội dung",
+                optionsCount: item.options ? item.options.length : (item.optionsCount || 4),
+                correct: item.correct || item.answer || "A"
+              }));
+              renderPreviewTable(currentQuestions);
+            }
+          } else {
+            const lines = e.target.result.split(/\r?\n/).filter(l => l.trim() !== "");
+            const parsed = lines.slice(1).map((line, idx) => {
+              const cols = line.split(",");
+              return {
+                stt: idx + 1,
+                content: cols[1] ? cols[1].trim() : `Câu hỏi ${idx + 1}`,
+                optionsCount: 4,
+                correct: cols[6] ? cols[6].trim() : "A"
+              };
+            });
+            if (parsed.length > 0) {
+              currentQuestions = parsed;
+              renderPreviewTable(currentQuestions);
+            }
+          }
+        } catch (err) {
+          alert("Không thể đọc tệp. Vui lòng kiểm tra lại định dạng CSV hoặc JSON.");
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function downloadSampleCSV() {
+      const csvContent = "STT,Noi dung,A,B,C,D,Dap an dung\n1,Thuật toán mã hóa đối xứng phổ biến?,AES,RSA,SHA-256,MD5,A\n2,Chữ I trong CIA là gì?,Identity,Integrity,Isolation,Interface,B";
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "mau_de_thi_atbmtt.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function filterStudents() {
+      const query = document.getElementById("studentSearch").value.toLowerCase();
+      document.querySelectorAll(".student-item").forEach(item => {
+        const text = item.textContent.toLowerCase();
+        item.style.display = text.includes(query) ? "flex" : "none";
+      });
+    }
+
+    function updateStudentCount() {
+      const checked = document.querySelectorAll('input[name="students"]:checked').length;
+      const label = document.getElementById("selectedStudentsCount");
+      label.textContent = checked === 0 ? "Tất cả thí sinh" : `Đã chọn ${checked} thí sinh`;
+    }
+
+    function handleCreateExam(event) {
+      event.preventDefault();
+      const code = document.getElementById("examCode").value.trim() || "Tự động sinh";
+      const title = document.getElementById("examTitle").value.trim();
+      const duration = document.getElementById("examDuration").value;
+      const checkedStudents = document.querySelectorAll('input[name="students"]:checked').length;
+      const targetText = checkedStudents === 0 ? "Tất cả thí sinh" : `${checkedStudents} thí sinh được chọn`;
+
+      const banner = document.getElementById("confirmationBanner");
+      const details = document.getElementById("confirmationDetails");
+      details.innerHTML = `Đề thi <strong>"${title}"</strong> (Mã: <strong>${code}</strong>) • Thời lượng: <strong>${duration} phút</strong> • Số câu hỏi: <strong>${currentQuestions.length}</strong> • Phân công: <strong>${targetText}</strong>.`;
+      banner.classList.remove("hidden");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function resetForm() {
+      document.getElementById("confirmationBanner").classList.add("hidden");
+      document.getElementById("fileNameDisplay").classList.add("hidden");
+      document.getElementById("selectedStudentsCount").textContent = "Tất cả thí sinh";
+      currentQuestions = [...defaultQuestions];
+      renderPreviewTable(currentQuestions);
+    }
+
+    function scrollToSubmit() {
+      document.getElementById("submitExamBtn").scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+
+    // Initialize table on load
+    renderPreviewTable(currentQuestions);
+  </script>
+</body></html>

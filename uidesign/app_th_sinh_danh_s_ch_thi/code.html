@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+
+<html lang="vi"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Danh sách đề thi - ATBMTT Exam</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "inverse-on-surface": "#eef1f3",
+            "tertiary-container": "#654011",
+            "primary-container": "#164d64",
+            "review-tint": "#FFF7ED",
+            "review-ink": "#C2410C",
+            "warning-fill": "#FEF3C7",
+            "on-tertiary-fixed-variant": "#633f10",
+            "outline-variant": "#c1c7cd",
+            "error-container": "#ffdad6",
+            "primary-fixed-dim": "#9ccde8",
+            "secondary-fixed-dim": "#b9c7df",
+            "on-tertiary-container": "#e2ad74",
+            "on-primary-container": "#8cbdd8",
+            "on-tertiary": "#ffffff",
+            "secondary": "#515f74",
+            "surface-tint": "#32647c",
+            "primary-tint": "#E0F2FE",
+            "on-surface": "#181c1e",
+            "on-tertiary-fixed": "#2b1700",
+            "error-ink": "#991B1B",
+            "warning-ink": "#92400E",
+            "surface": "#FFFFFF",
+            "primary": "#003649",
+            "background": "#f7fafc",
+            "error-tint": "#FEF2F2",
+            "surface-container-highest": "#e0e3e5",
+            "error-fill": "#FEE2E2",
+            "surface-container": "#ebeef0",
+            "on-primary": "#ffffff",
+            "surface-container-high": "#e5e9eb",
+            "on-surface-variant": "#41484c",
+            "tertiary-fixed-dim": "#f3bc82",
+            "tertiary-fixed": "#ffddbb",
+            "inverse-primary": "#9ccde8",
+            "on-error": "#ffffff",
+            "on-secondary-fixed": "#0d1c2e",
+            "success-ink": "#15803D",
+            "field": "#F8FAFC",
+            "ink": "#0F172A",
+            "secondary-fixed": "#d5e3fc",
+            "on-secondary": "#ffffff",
+            "on-background": "#181c1e",
+            "surface-variant": "#e0e3e5",
+            "on-secondary-fixed-variant": "#3a485b",
+            "tertiary": "#4a2a00",
+            "secondary-container": "#d5e3fc",
+            "surface-container-low": "#f1f4f6",
+            "warning-tint": "#FFFBEB",
+            "primary-fixed": "#c1e8ff",
+            "on-error-container": "#93000a",
+            "surface-bright": "#f7fafc",
+            "on-secondary-container": "#57657a",
+            "on-primary-fixed": "#001e2b",
+            "inverse-surface": "#2d3133",
+            "surface-dim": "#d7dadc",
+            "surface-container-lowest": "#ffffff",
+            "error": "#ba1a1a",
+            "on-primary-fixed-variant": "#154c63",
+            "outline": "#E2E8F0"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-sm": "0.5rem",
+            "space-xl": "1.5rem",
+            "space-md": "0.75rem",
+            "space-xs": "0.25rem",
+            "margin": "1.5rem",
+            "space-lg": "1rem",
+            "gutter": "1rem"
+          },
+          "fontFamily": {
+            "metric-md": ["Inter"],
+            "body-md": ["Inter"],
+            "caption": ["Inter"],
+            "metric-lg": ["Inter"],
+            "headline-lg": ["Inter"],
+            "label-lg": ["Inter"],
+            "body-lg": ["Inter"],
+            "title-lg": ["Inter"],
+            "title-md": ["Inter"],
+            "headline-sm": ["Inter"]
+          },
+          "fontSize": {
+            "metric-md": ["22px", { "lineHeight": "28px", "fontWeight": "700" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "caption": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+            "metric-lg": ["24px", { "lineHeight": "32px", "fontWeight": "700" }],
+            "headline-lg": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "label-lg": ["14px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "title-lg": ["20px", { "lineHeight": "28px", "fontWeight": "600" }],
+            "title-md": ["16px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "headline-sm": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+    @keyframes spin-once {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .animate-spin-once {
+      animation: spin-once 0.5s ease-in-out;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background text-on-background min-h-screen flex flex-col">
+<!-- TopAppBar -->
+<header class="sticky top-0 z-40 w-full bg-surface dark:bg-inverse-surface shadow-sm dark:shadow-none">
+<div class="flex justify-between items-center w-full px-space-lg h-16 max-w-2xl mx-auto">
+<div class="flex items-center gap-space-md">
+<span class="material-symbols-outlined text-primary dark:text-inverse-primary" data-icon="shield_lock">shield_lock</span>
+<h1 class="text-title-lg font-title-lg font-bold tracking-tight text-on-surface dark:text-inverse-on-surface">Danh sách đề thi</h1>
+</div>
+<button aria-label="Làm mới danh sách đề thi" class="w-12 h-12 rounded-full flex items-center justify-center text-on-surface-variant dark:text-surface-variant hover:bg-surface-container dark:hover:bg-surface-container-high active:scale-95 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-primary" id="refreshBtn" type="button">
+<span class="material-symbols-outlined" data-icon="refresh" id="refreshIcon">refresh</span>
+</button>
+</div>
+</header>
+<!-- Main Content -->
+<main class="flex-1 w-full max-w-2xl mx-auto px-space-lg pt-space-lg pb-24">
+<!-- Status & Filter Bar -->
+<div class="flex flex-col gap-space-md mb-space-lg">
+<div class="flex items-center justify-between text-caption font-caption text-on-surface-variant">
+<span id="syncStatus">Cập nhật lúc 09:42 · 4 đề thi khả dụng</span>
+<span class="inline-flex items-center gap-1 text-success-ink font-label-lg text-caption">
+<span class="material-symbols-outlined text-sm" data-icon="cloud_done">cloud_done</span>
+          Trực tuyến
+        </span>
+</div>
+<!-- Filter Chips -->
+<div aria-label="Lọc đề thi theo trạng thái" class="flex items-center gap-space-sm overflow-x-auto pb-1" role="tablist">
+<button class="filter-chip px-space-lg py-space-sm rounded-full text-label-lg font-label-lg bg-primary-container text-on-primary transition-all duration-200 active:scale-95 whitespace-nowrap" data-filter="all" type="button">
+          Tất cả (4)
+        </button>
+<button class="filter-chip px-space-lg py-space-sm rounded-full text-label-lg font-label-lg bg-surface border border-outline text-on-surface-variant hover:bg-surface-container transition-all duration-200 active:scale-95 whitespace-nowrap" data-filter="in_progress" type="button">
+          Đang thi (1)
+        </button>
+<button class="filter-chip px-space-lg py-space-sm rounded-full text-label-lg font-label-lg bg-surface border border-outline text-on-surface-variant hover:bg-surface-container transition-all duration-200 active:scale-95 whitespace-nowrap" data-filter="ready" type="button">
+          Sẵn sàng (3)
+        </button>
+</div>
+</div>
+<!-- Exam Cards List -->
+<div class="flex flex-col gap-space-md" id="examList">
+<!-- Card 1: Đang thi -->
+<article class="exam-card bg-surface border border-outline rounded-xl p-space-lg flex flex-col gap-space-md" data-status="in_progress">
+<div class="flex items-start justify-between gap-space-sm">
+<span class="inline-flex items-center gap-1.5 px-space-md py-space-xs rounded-full bg-warning-tint text-warning-ink text-caption font-label-lg">
+<span class="material-symbols-outlined text-sm" data-icon="pending">pending</span>
+            Đang thi
+          </span>
+<span class="text-caption font-caption text-on-surface-variant">Mã đề: ATBM-GK01</span>
+</div>
+<div class="flex flex-col gap-space-xs">
+<h2 class="text-title-md font-title-md text-ink">Kiểm tra giữa kỳ An toàn bảo mật thông tin</h2>
+<div class="flex items-center gap-space-sm text-body-md font-body-md text-on-surface-variant">
+<span class="material-symbols-outlined text-base" data-icon="schedule">schedule</span>
+<span>45 phút · 20 câu</span>
+</div>
+</div>
+<div class="pt-space-xs flex items-center justify-between gap-space-md">
+<span class="text-caption font-caption text-warning-ink">Đã làm 12/20 câu · Còn 24 phút</span>
+<button class="min-h-[48px] px-space-xl rounded-xl bg-primary-container text-on-primary text-label-lg font-label-lg flex items-center justify-center gap-space-sm hover:bg-primary active:scale-95 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-primary" type="button">
+<span>Tiếp tục</span>
+<span class="material-symbols-outlined text-lg" data-icon="arrow_forward">arrow_forward</span>
+</button>
+</div>
+</article>
+<!-- Card 2: Sẵn sàng -->
+<article class="exam-card bg-surface border border-outline rounded-xl p-space-lg flex flex-col gap-space-md" data-status="ready">
+<div class="flex items-start justify-between gap-space-sm">
+<span class="inline-flex items-center gap-1.5 px-space-md py-space-xs rounded-full bg-primary-tint text-primary text-caption font-label-lg">
+<span class="material-symbols-outlined text-sm" data-icon="check_circle">check_circle</span>
+            Sẵn sàng
+          </span>
+<span class="text-caption font-caption text-on-surface-variant">Mã đề: MH-UD04</span>
+</div>
+<div class="flex flex-col gap-space-xs">
+<h2 class="text-title-md font-title-md text-ink">Bài tập trắc nghiệm Mã hóa ứng dụng</h2>
+<div class="flex items-center gap-space-sm text-body-md font-body-md text-on-surface-variant">
+<span class="material-symbols-outlined text-base" data-icon="schedule">schedule</span>
+<span>30 phút · 15 câu</span>
+</div>
+</div>
+<div class="pt-space-xs flex items-center justify-between gap-space-md">
+<span class="text-caption font-caption text-on-surface-variant">Mở đến 17:00 hôm nay</span>
+<button class="min-h-[48px] px-space-xl rounded-xl bg-primary text-on-primary text-label-lg font-label-lg flex items-center justify-center gap-space-sm hover:bg-primary-container active:scale-95 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-primary" type="button">
+<span>Vào thi</span>
+<span class="material-symbols-outlined text-lg" data-icon="play_arrow">play_arrow</span>
+</button>
+</div>
+</article>
+<!-- Card 3: Sẵn sàng -->
+<article class="exam-card bg-surface border border-outline rounded-xl p-space-lg flex flex-col gap-space-md" data-status="ready">
+<div class="flex items-start justify-between gap-space-sm">
+<span class="inline-flex items-center gap-1.5 px-space-md py-space-xs rounded-full bg-primary-tint text-primary text-caption font-label-lg">
+<span class="material-symbols-outlined text-sm" data-icon="check_circle">check_circle</span>
+            Sẵn sàng
+          </span>
+<span class="text-caption font-caption text-on-surface-variant">Mã đề: TLS-TH02</span>
+</div>
+<div class="flex flex-col gap-space-xs">
+<h2 class="text-title-md font-title-md text-ink">Thực hành Giao thức bảo mật TLS/SSL</h2>
+<div class="flex items-center gap-space-sm text-body-md font-body-md text-on-surface-variant">
+<span class="material-symbols-outlined text-base" data-icon="schedule">schedule</span>
+<span>45 phút · 20 câu</span>
+</div>
+</div>
+<div class="pt-space-xs flex items-center justify-between gap-space-md">
+<span class="text-caption font-caption text-on-surface-variant">Cho phép làm 1 lần</span>
+<button class="min-h-[48px] px-space-xl rounded-xl bg-primary text-on-primary text-label-lg font-label-lg flex items-center justify-center gap-space-sm hover:bg-primary-container active:scale-95 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-primary" type="button">
+<span>Vào thi</span>
+<span class="material-symbols-outlined text-lg" data-icon="play_arrow">play_arrow</span>
+</button>
+</div>
+</article>
+<!-- Card 4: Sẵn sàng -->
+<article class="exam-card bg-surface border border-outline rounded-xl p-space-lg flex flex-col gap-space-md" data-status="ready">
+<div class="flex items-start justify-between gap-space-sm">
+<span class="inline-flex items-center gap-1.5 px-space-md py-space-xs rounded-full bg-primary-tint text-primary text-caption font-label-lg">
+<span class="material-symbols-outlined text-sm" data-icon="check_circle">check_circle</span>
+            Sẵn sàng
+          </span>
+<span class="text-caption font-caption text-on-surface-variant">Mã đề: ATBM-CK01</span>
+</div>
+<div class="flex flex-col gap-space-xs">
+<h2 class="text-title-md font-title-md text-ink">Đề thi thử Cuối kỳ An toàn bảo mật thông tin</h2>
+<div class="flex items-center gap-space-sm text-body-md font-body-md text-on-surface-variant">
+<span class="material-symbols-outlined text-base" data-icon="schedule">schedule</span>
+<span>60 phút · 40 câu</span>
+</div>
+</div>
+<div class="pt-space-xs flex items-center justify-between gap-space-md">
+<span class="text-caption font-caption text-on-surface-variant">Mở đến 22:00 ngày 25/05</span>
+<button class="min-h-[48px] px-space-xl rounded-xl bg-primary text-on-primary text-label-lg font-label-lg flex items-center justify-center gap-space-sm hover:bg-primary-container active:scale-95 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-primary" type="button">
+<span>Vào thi</span>
+<span class="material-symbols-outlined text-lg" data-icon="play_arrow">play_arrow</span>
+</button>
+</div>
+</article>
+</div>
+</main>
+<!-- BottomNavBar -->
+<nav aria-label="Điều hướng chính" class="fixed bottom-0 left-0 w-full z-50 flex justify-around items-center px-space-sm py-space-sm bg-surface-container-low dark:bg-inverse-surface shadow-sm dark:shadow-none">
+<a aria-current="page" class="flex flex-col items-center justify-center bg-secondary-container dark:bg-secondary text-on-secondary-container dark:text-on-secondary rounded-full px-space-lg py-space-xs active:scale-95 transition-all duration-200" href="#de-thi">
+<span class="material-symbols-outlined" data-icon="assignment" data-weight="fill" style="font-variation-settings: 'FILL' 1;">assignment</span>
+<span class="text-caption font-caption mt-0.5">Đề thi</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-surface-variant px-space-lg py-space-xs hover:bg-surface-container dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface rounded-full active:scale-95 transition-all duration-200" href="#ket-qua">
+<span class="material-symbols-outlined" data-icon="fact_check">fact_check</span>
+<span class="text-caption font-caption mt-0.5">Kết quả</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-surface-variant px-space-lg py-space-xs hover:bg-surface-container dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface rounded-full active:scale-95 transition-all duration-200" href="#tai-khoan">
+<span class="material-symbols-outlined" data-icon="person">person</span>
+<span class="text-caption font-caption mt-0.5">Tài khoản</span>
+</a>
+</nav>
+<script>
+    const refreshBtn = document.getElementById('refreshBtn');
+    const refreshIcon = document.getElementById('refreshIcon');
+    const syncStatus = document.getElementById('syncStatus');
+
+    refreshBtn.addEventListener('click', () => {
+      refreshIcon.classList.remove('animate-spin-once');
+      void refreshIcon.offsetWidth;
+      refreshIcon.classList.add('animate-spin-once');
+
+      const now = new Date();
+      const hours = String(now.getHours()).padStart(2, '0');
+      const minutes = String(now.getMinutes()).padStart(2, '0');
+      syncStatus.textContent = `Cập nhật lúc ${hours}:${minutes} · 4 đề thi khả dụng`;
+    });
+
+    const filterChips = document.querySelectorAll('.filter-chip');
+    const examCards = document.querySelectorAll('.exam-card');
+
+    filterChips.forEach(chip => {
+      chip.addEventListener('click', () => {
+        const filter = chip.getAttribute('data-filter');
+
+        filterChips.forEach(c => {
+          c.classList.remove('bg-primary-container', 'text-on-primary');
+          c.classList.add('bg-surface', 'border', 'border-outline', 'text-on-surface-variant');
+        });
+        chip.classList.remove('bg-surface', 'border', 'border-outline', 'text-on-surface-variant');
+        chip.classList.add('bg-primary-container', 'text-on-primary');
+
+        examCards.forEach(card => {
+          if (filter === 'all' || card.getAttribute('data-status') === filter) {
+            card.classList.remove('hidden');
+          } else {
+            card.classList.add('hidden');
+          }
+        });
+      });
+    });
+  </script>
+</body></html>

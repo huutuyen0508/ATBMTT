@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+
+<html class="light" lang="vi"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Thông tin kỳ thi - ATBMTT Exam</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "inverse-on-surface": "#eef1f3",
+            "tertiary-container": "#654011",
+            "primary-container": "#164d64",
+            "review-tint": "#FFF7ED",
+            "review-ink": "#C2410C",
+            "warning-fill": "#FEF3C7",
+            "on-tertiary-fixed-variant": "#633f10",
+            "outline-variant": "#c1c7cd",
+            "error-container": "#ffdad6",
+            "primary-fixed-dim": "#9ccde8",
+            "secondary-fixed-dim": "#b9c7df",
+            "on-tertiary-container": "#e2ad74",
+            "on-primary-container": "#8cbdd8",
+            "on-tertiary": "#ffffff",
+            "secondary": "#515f74",
+            "surface-tint": "#32647c",
+            "primary-tint": "#E0F2FE",
+            "on-surface": "#181c1e",
+            "on-tertiary-fixed": "#2b1700",
+            "error-ink": "#991B1B",
+            "warning-ink": "#92400E",
+            "surface": "#FFFFFF",
+            "primary": "#003649",
+            "background": "#f7fafc",
+            "error-tint": "#FEF2F2",
+            "surface-container-highest": "#e0e3e5",
+            "error-fill": "#FEE2E2",
+            "surface-container": "#ebeef0",
+            "on-primary": "#ffffff",
+            "surface-container-high": "#e5e9eb",
+            "on-surface-variant": "#41484c",
+            "tertiary-fixed-dim": "#f3bc82",
+            "tertiary-fixed": "#ffddbb",
+            "inverse-primary": "#9ccde8",
+            "on-error": "#ffffff",
+            "on-secondary-fixed": "#0d1c2e",
+            "success-ink": "#15803D",
+            "field": "#F8FAFC",
+            "ink": "#0F172A",
+            "secondary-fixed": "#d5e3fc",
+            "on-secondary": "#ffffff",
+            "on-background": "#181c1e",
+            "surface-variant": "#e0e3e5",
+            "on-secondary-fixed-variant": "#3a485b",
+            "tertiary": "#4a2a00",
+            "secondary-container": "#d5e3fc",
+            "surface-container-low": "#f1f4f6",
+            "warning-tint": "#FFFBEB",
+            "primary-fixed": "#c1e8ff",
+            "on-error-container": "#93000a",
+            "surface-bright": "#f7fafc",
+            "on-secondary-container": "#57657a",
+            "on-primary-fixed": "#001e2b",
+            "inverse-surface": "#2d3133",
+            "surface-dim": "#d7dadc",
+            "surface-container-lowest": "#ffffff",
+            "error": "#ba1a1a",
+            "on-primary-fixed-variant": "#154c63",
+            "outline": "#E2E8F0"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-sm": "0.5rem",
+            "space-xl": "1.5rem",
+            "space-md": "0.75rem",
+            "space-xs": "0.25rem",
+            "margin": "1.5rem",
+            "space-lg": "1rem",
+            "gutter": "1rem"
+          },
+          "fontFamily": {
+            "metric-md": ["Inter"],
+            "body-md": ["Inter"],
+            "caption": ["Inter"],
+            "metric-lg": ["Inter"],
+            "headline-lg": ["Inter"],
+            "label-lg": ["Inter"],
+            "body-lg": ["Inter"],
+            "title-lg": ["Inter"],
+            "title-md": ["Inter"],
+            "headline-sm": ["Inter"]
+          },
+          "fontSize": {
+            "metric-md": ["22px", { "lineHeight": "28px", "fontWeight": "700" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "caption": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+            "metric-lg": ["24px", { "lineHeight": "32px", "fontWeight": "700" }],
+            "headline-lg": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "label-lg": ["14px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "title-lg": ["20px", { "lineHeight": "28px", "fontWeight": "600" }],
+            "title-md": ["16px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "headline-sm": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background text-on-background min-h-screen flex flex-col">
+<!-- TopAppBar (Task-focused sub-page: BottomNavBar suppressed) -->
+<header class="sticky top-0 z-40 docked full-width bg-surface shadow-sm">
+<div class="max-w-md mx-auto flex justify-between items-center w-full px-space-lg h-16">
+<div class="flex items-center gap-space-md">
+<button aria-label="Quay lại" class="w-12 h-12 -ml-3 flex items-center justify-center rounded-full text-on-surface hover:bg-surface-container active:scale-95 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-primary" type="button">
+<span class="material-symbols-outlined">arrow_back</span>
+</button>
+<h1 class="font-title-lg text-title-lg font-bold tracking-tight text-on-surface">Thông tin kỳ thi</h1>
+</div>
+<button aria-label="Tài khoản thí sinh" class="w-12 h-12 -mr-3 flex items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container active:scale-95 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-primary" type="button">
+<span class="material-symbols-outlined">account_circle</span>
+</button>
+</div>
+</header>
+<!-- Main Content -->
+<main class="flex-1 w-full max-w-md mx-auto px-space-lg py-space-lg pb-40 space-y-space-xl">
+<!-- Exam Summary Card -->
+<section aria-labelledby="exam-summary-heading" class="bg-surface rounded-xl border border-outline p-space-lg shadow-sm">
+<div class="flex items-start justify-between gap-space-md mb-space-lg">
+<div>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary-tint text-primary font-caption text-caption font-semibold mb-space-sm">
+<span class="material-symbols-outlined text-[16px]">assignment</span>
+            Bài thi trực tuyến
+          </span>
+<h2 class="font-headline-sm text-headline-sm text-ink" id="exam-summary-heading">
+            Kiểm tra giữa kỳ ATBMTT
+          </h2>
+</div>
+</div>
+<div class="grid grid-cols-2 gap-space-md pt-space-md border-t border-outline">
+<div class="bg-surface-container-low rounded-lg p-space-md flex items-center gap-space-md">
+<div class="w-10 h-10 rounded-lg bg-surface flex items-center justify-center text-primary border border-outline shrink-0">
+<span class="material-symbols-outlined">schedule</span>
+</div>
+<div>
+<p class="font-caption text-caption text-on-surface-variant">Thời lượng</p>
+<p class="font-title-md text-title-md text-ink">45 phút</p>
+</div>
+</div>
+<div class="bg-surface-container-low rounded-lg p-space-md flex items-center gap-space-md">
+<div class="w-10 h-10 rounded-lg bg-surface flex items-center justify-center text-primary border border-outline shrink-0">
+<span class="material-symbols-outlined">quiz</span>
+</div>
+<div>
+<p class="font-caption text-caption text-on-surface-variant">Số câu</p>
+<p class="font-title-md text-title-md text-ink">20 câu</p>
+</div>
+</div>
+</div>
+</section>
+<!-- Privacy Notice Section -->
+<section aria-labelledby="privacy-heading" class="space-y-space-md">
+<div class="flex items-center justify-between gap-space-sm">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-primary">verified_user</span>
+<h2 class="font-title-lg text-title-lg text-ink" id="privacy-heading">Thông báo quyền riêng tư</h2>
+</div>
+<span class="px-2.5 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-caption text-caption font-medium border border-outline">
+          Phiên bản v1.2
+        </span>
+</div>
+<div class="bg-surface rounded-xl border border-outline divide-y divide-outline">
+<!-- 1. Mục đích thu thập -->
+<div class="p-space-lg flex items-start gap-space-md">
+<div class="w-8 h-8 rounded-lg bg-surface-container-low flex items-center justify-center text-primary shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-[20px]">shield</span>
+</div>
+<div class="space-y-1">
+<h3 class="font-label-lg text-label-lg text-ink">1. Mục đích thu thập</h3>
+<p class="font-body-md text-body-md text-on-surface-variant">
+              Xác thực danh tính thí sinh, ghi nhận bài làm chính xác và đảm bảo tính công bằng, liêm chính học thuật trong suốt thời gian diễn ra kỳ thi.
+            </p>
+</div>
+</div>
+<!-- 2. Dữ liệu thu thập -->
+<div class="p-space-lg flex items-start gap-space-md">
+<div class="w-8 h-8 rounded-lg bg-surface-container-low flex items-center justify-center text-primary shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-[20px]">devices</span>
+</div>
+<div class="space-y-1.5">
+<h3 class="font-label-lg text-label-lg text-ink">2. Dữ liệu thu thập</h3>
+<ul class="font-body-md text-body-md text-on-surface-variant space-y-1 list-disc list-inside">
+<li><span class="text-ink font-medium">Mã thiết bị giả danh:</span> Dùng để định danh phiên thi duy nhất.</li>
+<li><span class="text-ink font-medium">Đáp án bài làm:</span> Các lựa chọn và thời gian đồng bộ câu trả lời.</li>
+<li><span class="text-ink font-medium">Sự kiện chuyển nền / root:</span> Cảnh báo rời ứng dụng hoặc thiết bị can thiệp hệ thống.</li>
+</ul>
+</div>
+</div>
+<!-- 3. Quyền truy cập -->
+<div class="p-space-lg flex items-start gap-space-md">
+<div class="w-8 h-8 rounded-lg bg-surface-container-low flex items-center justify-center text-primary shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-[20px]">visibility</span>
+</div>
+<div class="space-y-1">
+<h3 class="font-label-lg text-label-lg text-ink">3. Quyền truy cập</h3>
+<p class="font-body-md text-body-md text-on-surface-variant">
+              Chỉ giảng viên phụ trách học phần và bộ phận khảo thí được phân quyền mới có thể xem kết quả và nhật ký rà soát phiên thi của bạn.
+            </p>
+</div>
+</div>
+<!-- 4. Thời hạn lưu giữ -->
+<div class="p-space-lg flex items-start gap-space-md">
+<div class="w-8 h-8 rounded-lg bg-surface-container-low flex items-center justify-center text-primary shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-[20px]">history</span>
+</div>
+<div class="space-y-1">
+<h3 class="font-label-lg text-label-lg text-ink">4. Thời hạn lưu giữ</h3>
+<p class="font-body-md text-body-md text-on-surface-variant">
+              Dữ liệu bài làm và nhật ký giám sát được lưu trữ an toàn trong 12 tháng kể từ ngày công bố điểm chính thức để phục vụ phúc khảo.
+            </p>
+</div>
+</div>
+<!-- 5. Liên hệ hỗ trợ -->
+<div class="p-space-lg flex items-start gap-space-md">
+<div class="w-8 h-8 rounded-lg bg-surface-container-low flex items-center justify-center text-primary shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-[20px]">support_agent</span>
+</div>
+<div class="space-y-1">
+<h3 class="font-label-lg text-label-lg text-ink">5. Liên hệ hỗ trợ</h3>
+<p class="font-body-md text-body-md text-on-surface-variant">
+              Mọi thắc mắc về quyền riêng tư hoặc sự cố kỹ thuật, vui lòng liên hệ <span class="text-primary font-medium">hotro.atbmtt@edu.vn</span>.
+            </p>
+</div>
+</div>
+</div>
+</section>
+</main>
+<!-- Sticky Bottom Action Bar -->
+<footer class="fixed bottom-0 left-0 right-0 z-40 bg-surface border-t border-outline shadow-sm">
+<div class="max-w-md mx-auto px-space-lg py-space-md space-y-space-md">
+<!-- Consent Checkbox (min 48dp touch target) -->
+<label class="flex items-start gap-space-md min-h-[48px] py-1 cursor-pointer select-none group" for="privacy-consent">
+<div class="relative flex items-center justify-center w-6 h-6 mt-0.5 shrink-0">
+<input class="peer w-5 h-5 rounded border-2 border-outline-variant text-primary-container focus:ring-2 focus:ring-primary focus:ring-offset-1 cursor-pointer transition-colors" id="privacy-consent" type="checkbox"/>
+</div>
+<span class="font-body-md text-body-md text-on-surface group-hover:text-ink leading-snug">
+          Tôi đã đọc và đồng ý với thông báo quyền riêng tư
+        </span>
+</label>
+<!-- Primary CTA Button -->
+<button aria-disabled="true" class="w-full min-h-[48px] px-space-xl py-space-md rounded-xl font-label-lg text-label-lg flex items-center justify-center gap-space-sm transition-all duration-200 bg-surface-container-highest text-on-surface-variant cursor-not-allowed" disabled="" id="start-exam-btn" type="button">
+<span>Bắt đầu làm bài</span>
+<span class="material-symbols-outlined text-[20px]">arrow_forward</span>
+</button>
+</div>
+</footer>
+<script>
+    (function () {
+      const checkbox = document.getElementById('privacy-consent');
+      const startBtn = document.getElementById('start-exam-btn');
+
+      function updateButtonState() {
+        if (checkbox.checked) {
+          startBtn.disabled = false;
+          startBtn.setAttribute('aria-disabled', 'false');
+          startBtn.classList.remove('bg-surface-container-highest', 'text-on-surface-variant', 'cursor-not-allowed');
+          startBtn.classList.add('bg-primary-container', 'text-on-primary', 'hover:bg-primary', 'active:scale-[0.98]', 'cursor-pointer');
+        } else {
+          startBtn.disabled = true;
+          startBtn.setAttribute('aria-disabled', 'true');
+          startBtn.classList.add('bg-surface-container-highest', 'text-on-surface-variant', 'cursor-not-allowed');
+          startBtn.classList.remove('bg-primary-container', 'text-on-primary', 'hover:bg-primary', 'active:scale-[0.98]', 'cursor-pointer');
+        }
+      }
+
+      checkbox.addEventListener('change', updateButtonState);
+
+      startBtn.addEventListener('click', function () {
+        if (startBtn.disabled) return;
+        startBtn.disabled = true;
+        startBtn.innerHTML = '<span>Đang khởi tạo phiên thi...</span>';
+      });
+    })();
+  </script>
+</body></html>

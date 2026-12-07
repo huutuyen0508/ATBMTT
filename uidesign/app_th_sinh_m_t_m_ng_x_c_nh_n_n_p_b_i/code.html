@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+
+<html lang="vi"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Phòng thi - ATBMTT - Giữa kỳ</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "ink": "#0F172A",
+            "on-tertiary-container": "#e2ad74",
+            "background": "#f7fafc",
+            "secondary-container": "#d5e3fc",
+            "error-tint": "#FEF2F2",
+            "tertiary-container": "#654011",
+            "primary-tint": "#E0F2FE",
+            "error-container": "#ffdad6",
+            "on-primary-fixed-variant": "#154c63",
+            "error": "#ba1a1a",
+            "on-error-container": "#93000a",
+            "surface-container-high": "#e5e9eb",
+            "on-secondary-fixed-variant": "#3a485b",
+            "on-secondary": "#ffffff",
+            "inverse-on-surface": "#eef1f3",
+            "on-secondary-container": "#57657a",
+            "secondary-fixed-dim": "#b9c7df",
+            "surface-container-low": "#f1f4f6",
+            "warning-ink": "#92400E",
+            "surface-variant": "#e0e3e5",
+            "secondary": "#515f74",
+            "warning-fill": "#FEF3C7",
+            "surface-dim": "#d7dadc",
+            "outline-variant": "#c1c7cd",
+            "warning-tint": "#FFFBEB",
+            "on-tertiary-fixed-variant": "#633f10",
+            "tertiary-fixed": "#ffddbb",
+            "review-tint": "#FFF7ED",
+            "secondary-fixed": "#d5e3fc",
+            "tertiary-fixed-dim": "#f3bc82",
+            "error-ink": "#991B1B",
+            "surface-bright": "#f7fafc",
+            "inverse-primary": "#9ccde8",
+            "on-background": "#181c1e",
+            "outline": "#E2E8F0",
+            "field": "#F8FAFC",
+            "review-ink": "#C2410C",
+            "primary-fixed-dim": "#9ccde8",
+            "error-fill": "#FEE2E2",
+            "on-surface-variant": "#41484c",
+            "on-surface": "#181c1e",
+            "primary-fixed": "#c1e8ff",
+            "surface-container": "#ebeef0",
+            "on-error": "#ffffff",
+            "surface-tint": "#32647c",
+            "inverse-surface": "#2d3133",
+            "on-primary": "#ffffff",
+            "primary": "#003649",
+            "tertiary": "#4a2a00",
+            "primary-container": "#164d64",
+            "on-secondary-fixed": "#0d1c2e",
+            "surface": "#FFFFFF",
+            "surface-container-highest": "#e0e3e5",
+            "on-primary-container": "#8cbdd8",
+            "on-tertiary": "#ffffff",
+            "success-ink": "#15803D",
+            "on-tertiary-fixed": "#2b1700",
+            "on-primary-fixed": "#001e2b",
+            "surface-container-lowest": "#ffffff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-sm": "0.5rem",
+            "space-md": "0.75rem",
+            "margin": "1.5rem",
+            "space-lg": "1rem",
+            "gutter": "1rem",
+            "space-xs": "0.25rem",
+            "space-xl": "1.5rem"
+          },
+          "fontFamily": {
+            "label-lg": ["Inter"],
+            "title-lg": ["Inter"],
+            "headline-lg": ["Inter"],
+            "body-lg": ["Inter"],
+            "caption": ["Inter"],
+            "metric-md": ["Inter"],
+            "body-md": ["Inter"],
+            "title-md": ["Inter"],
+            "headline-sm": ["Inter"],
+            "metric-lg": ["Inter"]
+          },
+          "fontSize": {
+            "label-lg": ["14px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "title-lg": ["20px", { "lineHeight": "28px", "fontWeight": "600" }],
+            "headline-lg": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "caption": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+            "metric-md": ["22px", { "lineHeight": "28px", "fontWeight": "700" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "title-md": ["16px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "headline-sm": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "metric-lg": ["24px", { "lineHeight": "32px", "fontWeight": "700" }]
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-surface-container-highest text-ink antialiased min-h-screen flex items-center justify-center p-0 sm:p-space-lg">
+<!-- Android Mobile Viewport Container -->
+<div class="relative w-full max-w-[412px] min-h-screen sm:min-h-[844px] sm:h-[844px] bg-background sm:rounded-xl overflow-hidden shadow-sm flex flex-col">
+<!-- Background Exam Room Interface -->
+<div aria-hidden="true" class="flex flex-col flex-1 h-full overflow-y-auto pb-space-xl">
+<!-- TopAppBar -->
+<header class="bg-surface shadow-sm sticky top-0 z-10 px-space-lg py-space-md flex flex-col gap-space-sm">
+<div class="flex items-center justify-between gap-space-sm">
+<div class="flex items-center gap-space-sm min-w-0">
+<button class="w-10 h-10 -ml-2 flex items-center justify-center rounded-full text-on-surface-variant" tabindex="-1" type="button">
+<span class="material-symbols-outlined">arrow_back</span>
+</button>
+<h1 class="font-title-md text-title-md text-on-surface truncate">ATBMTT - Giữa kỳ</h1>
+</div>
+<div class="flex items-center gap-1.5 bg-surface-container-low px-space-md py-1.5 rounded-full shrink-0">
+<span class="material-symbols-outlined text-primary text-[18px]">timer</span>
+<span class="font-label-lg text-label-lg text-primary tabular-nums" id="exam-timer">37:42</span>
+</div>
+</div>
+<!-- Offline & Unsynced Status Badge -->
+<div class="flex items-center justify-between">
+<div class="inline-flex items-center gap-1.5 bg-warning-fill text-warning-ink px-space-md py-1 rounded-full">
+<span class="material-symbols-outlined text-[16px]">wifi_off</span>
+<span class="font-caption text-caption font-semibold">Mất mạng • Chưa đồng bộ (2)</span>
+</div>
+<span class="font-caption text-caption text-on-surface-variant">18 / 20 câu</span>
+</div>
+</header>
+<!-- Question Navigator -->
+<section class="px-space-lg pt-space-lg pb-space-md">
+<div class="flex items-center justify-between mb-space-sm">
+<span class="font-caption text-caption font-semibold text-on-surface-variant">Bộ điều hướng câu hỏi</span>
+<div class="flex items-center gap-space-md">
+<span class="inline-flex items-center gap-1 font-caption text-caption text-on-surface-variant">
+<span class="w-2 h-2 rounded-full bg-warning-ink inline-block"></span>
+              Chưa đồng bộ
+            </span>
+</div>
+</div>
+<div class="grid grid-cols-5 gap-space-sm">
+<!-- Answered & Synced (1-16) -->
+<div class="h-10 rounded-lg bg-primary-tint border border-primary text-primary font-label-lg text-label-lg flex items-center justify-center">1</div>
+<div class="h-10 rounded-lg bg-primary-tint border border-primary text-primary font-label-lg text-label-lg flex items-center justify-center">2</div>
+<div class="h-10 rounded-lg bg-primary-tint border border-primary text-primary font-label-lg text-label-lg flex items-center justify-center">3</div>
+<div class="h-10 rounded-lg bg-primary-tint border border-primary text-primary font-label-lg text-label-lg flex items-center justify-center">4</div>
+<div class="h-10 rounded-lg bg-primary-tint border border-primary text-primary font-label-lg text-label-lg flex items-center justify-center">5</div>
+<div class="h-10 rounded-lg bg-primary-tint border border-primary text-primary font-label-lg text-label-lg flex items-center justify-center">6</div>
+<div class="h-10 rounded-lg bg-primary-tint border border-primary text-primary font-label-lg text-label-lg flex items-center justify-center">7</div>
+<div class="h-10 rounded-lg bg-primary-tint border border-primary text-primary font-label-lg text-label-lg flex items-center justify-center">8</div>
+<div class="h-10 rounded-lg bg-primary-tint border border-primary text-primary font-label-lg text-label-lg flex items-center justify-center">9</div>
+<div class="h-10 rounded-lg bg-primary-tint border border-primary text-primary font-label-lg text-label-lg flex items-center justify-center">10</div>
+<div class="h-10 rounded-lg bg-primary-tint border border-primary text-primary font-label-lg text-label-lg flex items-center justify-center">11</div>
+<div class="h-10 rounded-lg bg-primary-tint border border-primary text-primary font-label-lg text-label-lg flex items-center justify-center">12</div>
+<div class="h-10 rounded-lg bg-primary-tint border border-primary text-primary font-label-lg text-label-lg flex items-center justify-center">13</div>
+<div class="h-10 rounded-lg bg-primary-tint border border-primary text-primary font-label-lg text-label-lg flex items-center justify-center">14</div>
+<div class="h-10 rounded-lg bg-primary-tint border border-primary text-primary font-label-lg text-label-lg flex items-center justify-center">15</div>
+<div class="h-10 rounded-lg bg-primary-tint border border-primary text-primary font-label-lg text-label-lg flex items-center justify-center">16</div>
+<!-- Answered & Unsynced (17, 18) with orange dot (#92400E) -->
+<div class="relative h-10 rounded-lg bg-primary-tint border border-primary text-primary font-label-lg text-label-lg flex items-center justify-center">
+            17
+            <span class="absolute top-1 right-1 w-2 h-2 rounded-full bg-warning-ink"></span>
+</div>
+<div class="relative h-10 rounded-lg bg-primary-container text-on-primary font-label-lg text-label-lg flex items-center justify-center ring-2 ring-primary ring-offset-1">
+            18
+            <span class="absolute top-1 right-1 w-2 h-2 rounded-full bg-warning-ink ring-1 ring-surface"></span>
+</div>
+<!-- Unanswered (19, 20) -->
+<div class="h-10 rounded-lg bg-surface border border-outline text-on-surface-variant font-label-lg text-label-lg flex items-center justify-center">19</div>
+<div class="h-10 rounded-lg bg-surface border border-outline text-on-surface-variant font-label-lg text-label-lg flex items-center justify-center">20</div>
+</div>
+</section>
+<!-- Current Question Content -->
+<main class="px-space-lg flex-1 flex flex-col gap-space-lg">
+<div class="bg-surface rounded-xl p-space-lg shadow-sm border border-outline">
+<div class="flex items-center justify-between mb-space-sm">
+<span class="font-label-lg text-label-lg text-primary">Câu 18</span>
+<span class="font-caption text-caption text-warning-ink font-medium">Chưa đồng bộ</span>
+</div>
+<p class="font-body-lg text-body-lg text-ink mb-space-lg">
+            Trong hệ mật mã RSA, nếu chọn hai số nguyên tố p = 11 và q = 13, giá trị hàm Euler φ(n) tương ứng là bao nhiêu?
+          </p>
+<!-- Options -->
+<div class="flex flex-col gap-space-sm">
+<div class="flex items-center gap-space-md p-space-md rounded-xl border border-outline bg-surface min-h-[48px]">
+<span class="w-5 h-5 rounded-full border-2 border-outline-variant shrink-0"></span>
+<span class="font-body-md text-body-md text-ink">A. 143</span>
+</div>
+<div class="flex items-center gap-space-md p-space-md rounded-xl border-2 border-primary bg-primary-tint min-h-[48px]">
+<span class="w-5 h-5 rounded-full border-2 border-primary flex items-center justify-center shrink-0">
+<span class="w-2.5 h-2.5 rounded-full bg-primary"></span>
+</span>
+<span class="font-body-md text-body-md text-primary font-semibold">B. 120</span>
+</div>
+<div class="flex items-center gap-space-md p-space-md rounded-xl border border-outline bg-surface min-h-[48px]">
+<span class="w-5 h-5 rounded-full border-2 border-outline-variant shrink-0"></span>
+<span class="font-body-md text-body-md text-ink">C. 132</span>
+</div>
+<div class="flex items-center gap-space-md p-space-md rounded-xl border border-outline bg-surface min-h-[48px]">
+<span class="w-5 h-5 rounded-full border-2 border-outline-variant shrink-0"></span>
+<span class="font-body-md text-body-md text-ink">D. 110</span>
+</div>
+</div>
+</div>
+</main>
+</div>
+<!-- Scrim Overlay -->
+<div class="absolute inset-0 z-40 bg-ink/50 backdrop-blur-[2px] flex items-center justify-center p-space-lg" id="dialog-scrim">
+<!-- Material 3 Confirmation Dialog -->
+<div aria-labelledby="dialog-title" aria-modal="true" class="w-full max-w-[360px] bg-surface rounded-[14px] p-space-xl shadow-lg flex flex-col gap-space-lg" role="dialog">
+<!-- Dialog Header -->
+<div class="flex items-center gap-space-md">
+<div class="w-10 h-10 rounded-full bg-warning-tint border border-warning-fill flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-warning-ink">cloud_off</span>
+</div>
+<h2 class="font-title-lg text-title-lg text-ink" id="dialog-title">Xác nhận nộp bài</h2>
+</div>
+<!-- Offline Warning Banner -->
+<div class="bg-warning-tint border border-warning-fill rounded-xl p-space-md">
+<p class="font-body-md text-body-md text-warning-ink">
+            Bạn đang ngoại tuyến và còn 2 câu trả lời chưa đồng bộ lên máy chủ. Hệ thống sẽ thử đồng bộ trước khi chốt bài nếu có mạng trở lại.
+          </p>
+</div>
+<!-- Submission Summary -->
+<div class="flex flex-col gap-space-sm bg-field rounded-xl p-space-md border border-outline">
+<div class="flex items-center justify-between">
+<span class="font-body-md text-body-md text-on-surface-variant">Đã chọn:</span>
+<span class="font-label-lg text-label-lg text-ink">18 / 20 câu</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="font-body-md text-body-md text-on-surface-variant">Đã lưu trên máy chủ:</span>
+<span class="font-label-lg text-label-lg text-warning-ink">16 / 20 câu</span>
+</div>
+<div class="pt-space-xs border-t border-outline">
+<p class="font-caption text-caption text-on-surface-variant">
+              Cảnh báo: Sau khi nộp bài, bạn không thể chỉnh sửa đáp án.
+            </p>
+</div>
+</div>
+<!-- Dialog Actions -->
+<div class="flex items-center justify-end gap-space-md pt-space-xs">
+<button class="flex-1 min-h-[48px] px-space-lg py-space-sm rounded-xl border border-outline bg-surface text-ink font-label-lg text-label-lg hover:bg-surface-container-low active:scale-95 transition-all" id="btn-continue" type="button">
+            Tiếp tục làm
+          </button>
+<button class="flex-1 min-h-[48px] px-space-lg py-space-sm rounded-xl bg-primary-container text-on-primary font-label-lg text-label-lg hover:bg-primary active:scale-95 transition-all flex items-center justify-center gap-space-xs" id="btn-submit" type="button">
+<span>Nộp bài</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<script>
+    // Live countdown timer starting at 37:42
+    (function () {
+      let totalSeconds = 37 * 60 + 42;
+      const timerEl = document.getElementById('exam-timer');
+      if (!timerEl) return;
+
+      setInterval(() => {
+        if (totalSeconds > 0) {
+          totalSeconds--;
+          const mins = String(Math.floor(totalSeconds / 60)).padStart(2, '0');
+          const secs = String(totalSeconds % 60).padStart(2, '0');
+          timerEl.textContent = `${mins}:${secs}`;
+        }
+      }, 1000);
+    })();
+
+    // Dialog button interactions
+    const scrim = document.getElementById('dialog-scrim');
+    const btnContinue = document.getElementById('btn-continue');
+    const btnSubmit = document.getElementById('btn-submit');
+
+    btnContinue?.addEventListener('click', () => {
+      scrim?.classList.add('hidden');
+    });
+
+    btnSubmit?.addEventListener('click', () => {
+      btnSubmit.disabled = true;
+      btnSubmit.classList.add('opacity-80', 'cursor-not-allowed');
+      btnSubmit.innerHTML = '<span class="material-symbols-outlined text-[18px] animate-spin">progress_activity</span><span>Đang xử lý...</span>';
+    });
+  </script>
+</body></html>
