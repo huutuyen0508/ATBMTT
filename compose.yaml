@@ -37,19 +37,33 @@ services:
       DEMO_HOST: ${DEMO_HOST:-localhost}
     ports:
       - "8443:443"
+      - "127.0.0.1:8501:8501"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - tls-data:/data
       - tls-trust:/trust
     healthcheck:
-      test: ["CMD-SHELL", "test -s /data/caddy/pki/authorities/local/root.crt && cp /data/caddy/pki/authorities/local/root.crt /trust/root.crt"]
+      test: ["CMD-SHELL", "test -s /data/caddy/pki/authorities/local/root.crt && cp /data/caddy/pki/authorities/local/root.crt /trust/.root.crt && chmod 644 /trust/.root.crt && mv /trust/.root.crt /trust/root.crt"]
       interval: 2s
       timeout: 3s
       retries: 15
     depends_on:
       - api
 
+  web:
+    build:
+      context: ./web
+    environment:
+      API_BASE_URL: https://gateway/api/v1
+      NODE_EXTRA_CA_CERTS: /trust/root.crt
+    volumes:
+      - tls-trust:/trust:ro
+    depends_on:
+      gateway:
+        condition: service_healthy
+
   dashboard:
+    profiles: ["legacy-dashboard"]
     build:
       context: .
       dockerfile_inline: |
@@ -63,7 +77,7 @@ services:
       API_CA_FILE: /trust/root.crt
     command: ["python", "-m", "streamlit", "run", "dashboard/app.py", "--server.address=0.0.0.0", "--server.headless=true"]
     ports:
-      - "127.0.0.1:8501:8501"
+      - "127.0.0.1:8502:8501"
     volumes:
       - tls-trust:/trust:ro
     depends_on:

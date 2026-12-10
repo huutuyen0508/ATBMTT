@@ -41,7 +41,7 @@ Các giá trị trên lấy từ theme Flutter và CSS dashboard. Trên Android,
 
 | Vai trò | Sắc đậm | Nền/tint | Cách dùng |
 | --- | --- | --- | --- |
-| Nhận diện và lựa chọn | `primary` | `primary-tint` | Lựa chọn đang chọn có viền và dấu chọn; app bar dùng chữ trắng trên `primary` |
+| Nhận diện và lựa chọn | `primary` | `primary-tint` | Nút chính dùng chữ trắng trên `primary`. Lựa chọn đang chọn có viền và dấu chọn. App bar Android dùng chữ `ink` trên `surface` theo mẫu UI. |
 | Nền trung tính | `ink`, `muted` | `surface`, `canvas`, `field` | Văn bản, nền màn hình và trường nhập; `outline` phân nhóm bề mặt |
 | Cần chú ý | `warning-ink` | `warning-fill`, `warning-tint` | Chưa đồng bộ hoặc cần chú ý thời hạn, kèm nhãn giải thích |
 | Rà soát | `review-ink` | `review-tint` | Quy tắc có cảnh báo trong dashboard, kèm mã và giá trị |
@@ -50,20 +50,20 @@ Các giá trị trên lấy từ theme Flutter và CSS dashboard. Trên Android,
 
 ## Typography
 
-| Cấp | Android | Streamlit | Dùng cho |
+| Cấp | Android | Next.js | Dùng cho |
 | --- | --- | --- | --- |
-| Tiêu đề màn hình | `headlineSmall` hoặc app bar Material | `st.title` | Tên màn hình hoặc ngữ cảnh hiện hành |
-| Tiêu đề nhóm | `titleLarge` / `titleMedium` | Heading / `st.subheader` | Câu hỏi, nhóm thông tin, khu vực thao tác |
+| Tiêu đề màn hình | `headlineSmall` hoặc app bar Material | `h1` | Tên màn hình hoặc ngữ cảnh hiện hành |
+| Tiêu đề nhóm | `titleLarge` / `titleMedium` | `h2` / `h3` | Câu hỏi, nhóm thông tin, khu vực thao tác |
 | Nội dung | `bodyLarge` / `bodyMedium` | Văn bản mặc định | Đề, lựa chọn, thông báo và lý do cảnh báo |
-| Số quan trọng | Role tiêu đề Material | `st.metric`; số quy tắc hiện là 1.45rem/700 | Đồng hồ, điểm, số phiên |
-| Nhãn và chú thích | `labelLarge` / `bodySmall` | `st.caption`; mô tả quy tắc hiện là 0.8rem | Nhãn nút, thời điểm cập nhật và trạng thái phụ |
+| Số quan trọng | Role tiêu đề Material | Chữ số dạng bảng cho KPI và điểm | Đồng hồ, điểm, số phiên |
+| Nhãn và chú thích | `labelLarge` / `bodySmall` | Nhãn form và chú thích 12–14px | Nhãn nút, thời điểm cập nhật và trạng thái phụ |
 
-Dùng font nền tảng, kiểm tra dấu tiếng Việt và cho phép ngắt dòng. Trên Android giữ hệ số cỡ chữ hệ thống và role Material theo sp.
+Dùng font nền tảng trên Android và Inter tự phục vụ trên dashboard. Kiểm tra dấu tiếng Việt và cho phép ngắt dòng. Trên Android giữ hệ số cỡ chữ hệ thống và role Material theo sp.
 
 ## Layout
 
 - Android dùng một cột cuộn theo thứ tự đọc. Nhịp tham chiếu 8/12/16/24 dp cho khoảng cách gần, trong nhóm, lề và tách nhóm. Dành chỗ cho thanh hệ thống và bàn phím; giữ nút và bộ điều hướng câu dùng được khi chữ phóng to.
-- Dashboard dùng khung rộng Streamlit, chỉ số tóm tắt trước bảng, chi tiết cảnh báo sau bảng. CSS hiện có lề dọc 1.5rem trên và 2rem dưới; ô chỉ số có padding 0.75rem × 1rem. Bốn cột chỉ số là bố cục rộng hiện hành. Khi thiếu chỗ, cho nội dung xuống hàng và giữ bảng có thể tra cứu bằng bàn phím.
+- Dashboard dùng sidebar ở khung rộng và điều hướng phía trên ở khung hẹp. Bốn ô chỉ số nằm trước bảng, chi tiết cảnh báo nằm sau bảng. Bảng cho phép cuộn ngang và tra cứu bằng bàn phím khi khung hẹp.
 - [OPEN] Phạm vi hỗ trợ tablet, màn hình hẹp và giao diện tối cần đạt mức nào? Chốt trước khi cam kết breakpoint hoặc palette tối.
 
 ## Elevation & Depth
@@ -78,7 +78,7 @@ Dùng bán kính `control` cho trường nhập, nút Android và nhóm chỉ s�
 
 | Mẫu | Dùng lại và xử lý trạng thái |
 | --- | --- |
-| Nút và trường nhập | Dùng widget Material/Streamlit hiện có; nhãn theo hành động. Có focus rõ, lỗi gắn với trường; ngăn gửi lặp trong lúc chờ. Vùng chạm Android hướng đến tối thiểu 48 × 48 dp khi triển khai hoặc sửa. |
+| Nút và trường nhập | Dùng widget Material và phần tử HTML gốc với nhãn theo hành động. Có focus rõ, lỗi gắn với trường và khóa gửi lặp trong lúc chờ. Vùng chạm Android hướng đến tối thiểu 48 × 48 dp khi triển khai hoặc sửa. |
 | Lựa chọn và điều hướng câu | Cả hàng lựa chọn là mục tiêu chạm; thể hiện được trạng thái chọn cho trình đọc màn hình. Ô điều hướng thể hiện câu hiện tại, đã chọn và chưa đồng bộ bằng dấu hiệu ngoài màu. |
 | Thông báo trạng thái | Dùng tiến trình khi đang chờ, nhãn ngắn khi đồng bộ và lỗi có hành động phục hồi. Giữ thông báo chưa đồng bộ gần bài làm hoặc kết quả liên quan. |
 | Bảng và chi tiết cảnh báo | Bảng dùng nhãn cột nhất quán; phần mở rộng theo phiên giữ mã quy tắc, lý do, giá trị và ngưỡng. Trạng thái rỗng nêu rõ bộ lọc hay toàn bộ đề đang rỗng. |
@@ -91,4 +91,4 @@ Dùng bán kính `control` cho trường nhập, nút Android và nhóm chỉ s�
 - Loại badge lặp lại heading, icon thiếu nhãn, chữ mờ cho thông tin quan trọng và trạng thái chỉ phân biệt bằng màu.
 - Loại hiệu ứng nhấp nháy đồng hồ, animation cản trở thao tác và ngôn ngữ quy kết gian lận từ cảnh báo.
 
-Nguồn giao diện hiện hành gồm [theme và widget Android](mobile/lib/main.dart) và [dashboard Streamlit](dashboard/app.py). Hệ phân cấp, nhịp tham chiếu và quy tắc dùng lại là chuẩn thiết kế cho lần sửa UI tiếp theo.
+Nguồn giao diện hiện hành gồm [theme và widget Android](mobile/lib/exam_ui.dart) và [stylesheet dashboard Next.js](web/app/globals.css). [Mẫu UI](uidesign/) là tham chiếu cho bố cục các màn hình.

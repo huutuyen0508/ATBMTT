@@ -6,13 +6,20 @@ Ngày lập kế hoạch: 2026-12-06
 
 Đang triển khai và xác minh MVP. Hợp đồng API đã chốt. Backend, dashboard và app Android đã có mã nguồn. Tiến độ nghiệm thu được ghi ở mục Kết quả.
 
+## Bàn giao ca làm việc · 2026-12-10
+
+- **Android.** Đã triển khai sáu mock thí sinh trong `uidesign/`. [Theme và giao diện](../../../mobile/lib/exam_ui.dart) tách khỏi [mã điều phối phiên thi](../../../mobile/lib/main.dart). Phòng thi hiển thị riêng lựa chọn đã chọn, đã lưu và chưa đồng bộ. Chip trạng thái đề và tab lịch sử trong mock còn chờ dữ liệu API. `flutter analyze` sạch, `flutter test` đạt 4/4 và build APK debug thành công. Đã xem ảnh render Flutter với dữ liệu mẫu. Bản UI mới chưa được nghiệm thu trên Android thật hoặc chạy qua API demo từ app vì emulator chưa khởi động được.
+- **Web.** Next.js trong `web/` là dashboard mặc định tại `https://localhost:8501`. Streamlit nằm trong profile `legacy-dashboard` tại `http://localhost:8502`. [Kế hoạch chuyển dashboard đã hoàn tất](../completed/nextjs-dashboard.md) ghi 3/3 kiểm thử dữ liệu, 3/3 ca Playwright và 4/4 ca nghiệm thu API. Luồng trình duyệt qua Caddy với FastAPI và PostgreSQL thật đã kiểm chứng tạo đề, phân công đúng thí sinh, nộp bài điểm 0, hiển thị R03 và xuất CSV. Compose project kiểm thử `atbmtt_web_verify` đã dừng và dọn dữ liệu giả lập.
+- **Nghiệm thu còn lại.** Dùng [hướng dẫn demo](../../../README.md) để build APK với địa chỉ API và CA của môi trường kiểm thử, rồi chạy luồng Android từ đăng nhập đến kết quả và đối chiếu trên Next.js. Thu bằng chứng `FLAG_SECURE` và tín hiệu chuyển nền trên Android thật, chạy MobSF với APK bàn giao và cập nhật mục Kết quả. Giữ kế hoạch MVP ở trạng thái active đến khi có bằng chứng.
+- **Trạng thái Git bàn giao.** Hai tệp `docs/reports/noi-dung-slide-bao-cao-atbmtt.md` và `docs/reports/slide-va-qa-bao-cao-tien-do.md` đã được đánh dấu xóa từ trước khi triển khai UI và nằm ngoài commit giao diện. Kiểm tra `git status --short` ở đầu ca sau trước khi chọn thay đổi cho commit mới.
+
 ## Kết quả cần đạt
 
 Hai thí sinh thi cùng đề trên Android, nhận hai biến thể khác nhau, nộp bài và được máy chủ chấm điểm. Giảng viên xem được điểm và lý do cảnh báo trên dashboard. Nhóm bàn giao repo, APK hoặc hướng dẫn build, báo cáo, slide, chứng cứ ba kịch bản và kết quả MobSF vào ngày 10.
 
 ## Bối cảnh và phạm vi
 
-[Hồ sơ sản phẩm](../../product/README.md) dẫn đến PRD v1.0. Dùng các mục FR-01–FR-08 và AC-01–AC-07 để đối chiếu. Flutter/Dart phụ trách app Android, FastAPI và PostgreSQL phụ trách nghiệp vụ và dữ liệu, Streamlit phụ trách dashboard. Dữ liệu demo gồm 20 câu seed và tài khoản giả lập.
+[Hồ sơ sản phẩm](../../product/README.md) dẫn đến PRD v1.0. Dùng các mục FR-01–FR-08 và AC-01–AC-07 để đối chiếu. Flutter/Dart phụ trách app Android, FastAPI và PostgreSQL phụ trách nghiệp vụ và dữ liệu, Next.js phụ trách dashboard mặc định. Dữ liệu demo gồm 20 câu seed và tài khoản giả lập.
 
 [Kiến trúc hệ thống](../../architec.md) mô tả luồng thi, ranh giới dữ liệu và bằng chứng kiểm thử cho từng thành phần.
 

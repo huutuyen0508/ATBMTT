@@ -2,3 +2,8 @@
 	tls internal
 	reverse_proxy api:8000
 }
+
+https://localhost:8501 {
+	tls internal
+	reverse_proxy web:3000
+}

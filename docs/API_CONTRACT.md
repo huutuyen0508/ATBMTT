@@ -1,6 +1,6 @@
 # MVP API contract
 
-The Android app and Streamlit dashboard use HTTPS and JSON under `/api/v1`.
+The Android app and the Next.js dashboard server use HTTPS and JSON under `/api/v1`.
 Except for login, send `Authorization: Bearer <access_token>`. IDs are
 opaque strings. Server timestamps are UTC RFC 3339. The API is authoritative
 for exam access, session deadlines, scores, and warnings.
@@ -11,7 +11,8 @@ for exam access, session deadlines, scores, and warnings.
 | --- | --- |
 | `backend/` | TV2, FastAPI service, PostgreSQL schema and seed, integration tests |
 | `mobile/` | TV1, Flutter Android application |
-| `dashboard/` | TV3, Streamlit teacher dashboard |
+| `web/` | TV3, Next.js teacher dashboard |
+| `dashboard/` | TV3, legacy Streamlit teacher dashboard for demo rollback |
 | Repository root | Demo Compose configuration and run instructions |
 | `docs/plans/active/mvp-thi-trac-nghiem.md` | Shared decisions and acceptance evidence |
 

@@ -31,3 +31,7 @@ decision into `docs/decisions/`; keep task-local choices in the plan.
 ## Active Plans
 
 - [MVP ứng dụng thi trắc nghiệm trong 10 ngày](active/mvp-thi-trac-nghiem.md)
+
+## Kế hoạch đã hoàn tất
+
+- [Chuyển dashboard giảng viên sang Next.js](completed/nextjs-dashboard.md)

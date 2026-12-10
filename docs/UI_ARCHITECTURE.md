@@ -20,10 +20,10 @@ Tài liệu ánh xạ màn hình hiện có sang hợp đồng API. Cột trạn
 
 | Bề mặt / mode | Dữ liệu và thao tác | Loading / empty / error / permission |
 | --- | --- | --- |
-| Đăng nhập · Operate | `POST /auth/login`; giữ token trong session Streamlit; đăng xuất | Chờ xác thực; form trống có nhãn; báo sai thông tin, giới hạn thử lại hoặc hết phiên; yêu cầu vai trò giảng viên |
+| Đăng nhập · Operate | Next.js gọi `POST /auth/login`; lưu token giảng viên trong cookie Secure, HttpOnly; đăng xuất xóa cookie | Chờ xác thực; form trống có nhãn; báo sai thông tin, giới hạn thử lại hoặc hết phiên; yêu cầu vai trò giảng viên |
 | Kết quả và cảnh báo · Operate | `GET /exams` chọn đề và `GET /exams/{exam_id}/results` tải bảng. Có làm mới thủ công, tải lại theo chu kỳ 5 giây, lọc cảnh báo và xuất CSV tại dashboard | Phân biệt tải lần đầu, chưa có đề, chưa có phiên và lọc không khớp. Lỗi tải dùng thông báo lỗi. Khi dữ liệu cũ được giữ trên giao diện, thời điểm cập nhật phải phản ánh lần tải thành công. Phiên đang thi có điểm và giờ chốt rỗng; ngoài phạm vi báo không truy cập được |
-| Chi tiết rà soát · Operate | Mở rộng theo phiên từ cùng payload; hiển thị R01–R04, lý do, quan sát và ngưỡng. Tóm tắt quy tắc là số đếm từ dữ liệu trả về | Không có cảnh báo thì nói rõ trong phạm vi đang xem. Lỗi tải và quyền kế thừa từ kết quả đề |
-| Tạo đề · Operate | `GET /students` lấy ID có thể phân công. Tải mẫu hoặc nhập CSV/JSON → kiểm tra định dạng → xem trước → `POST /exams` → xác nhận. Bỏ trường `student_ids` nghĩa là giao cho mọi thí sinh | Chờ danh sách hoặc tạo đề; thiếu tệp hợp lệ giữ dữ liệu nhập; lỗi định dạng, thiếu tên, trùng mã đề và lỗi API có thông báo riêng; API quyết định quyền giảng viên. Phạm vi phát hành còn [OPEN] trong PRODUCT.md |
+| Chi tiết rà soát · Operate | Chọn phiên từ cùng payload; hiển thị R01–R04, lý do, quan sát và ngưỡng của các cảnh báo API trả về | Không có cảnh báo thì nói rõ trong phạm vi đang xem. Lỗi tải và quyền kế thừa từ kết quả đề |
+| Tạo đề · Operate | `GET /students` lấy ID có thể phân công. Tải mẫu hoặc nhập CSV/JSON → kiểm tra định dạng → xem trước → `POST /exams` → xác nhận. Dashboard gửi danh sách `student_ids` tường minh | Khóa tạo đề khi tải danh sách thất bại. Giữ dữ liệu nhập khi lỗi. API quyết định quyền giảng viên. Phạm vi phát hành còn [OPEN] trong PRODUCT.md |
 
 Dashboard trình bày thời điểm theo UTC+7. Điểm bất thường 0–4 và điểm bài có cột riêng. Tải CSV là thao tác xuất dữ liệu kết quả đã được API cấp quyền.
 
@@ -32,7 +32,7 @@ Dashboard trình bày thời điểm theo UTC+7. Điểm bất thường 0–4 v
 | Tầng | Sở hữu |
 | --- | --- |
 | Flutter / Android | Điều hướng, nhập liệu, trình bày, đồng hồ suy ra từ giờ và hạn máy chủ; lưu token bảo mật, áp dụng `FLAG_SECURE`, gửi tình trạng chuyển nền và tín hiệu root qua client |
-| Streamlit | Điều hướng tab, kiểm tra định dạng tệp và xem trước, lọc/đếm trên kết quả được cấp quyền, trình bày UTC+7 và xuất CSV |
+| Next.js | Điều hướng dashboard, giữ phiên giảng viên và chuyển tiếp yêu cầu HTTPS đến FastAPI, xem trước CSV/JSON, lọc kết quả và xuất CSV được cấp quyền |
 | FastAPI | Xác thực, phạm vi quyền, gán biến thể, khóa thiết bị, nhận lựa chọn/sự kiện, hạn nộp, chấm điểm và tính cảnh báo; kiểm tra dữ liệu tạo đề |
 | PostgreSQL | Trạng thái đã được chấp nhận, biên nhận và dữ liệu kết quả; nhất quán khi lưu, nộp hoặc hết giờ xảy ra đồng thời |
 

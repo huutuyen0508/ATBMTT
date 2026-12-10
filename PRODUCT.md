@@ -6,7 +6,7 @@
 
 android
 
-App thí sinh dùng Flutter/Material 3 trên Android. Bảng điều khiển giảng viên chạy trên web bằng Streamlit. Hai giao diện gọi FastAPI qua HTTPS/JSON; FastAPI quản lý dữ liệu PostgreSQL.
+App thí sinh dùng Flutter/Material 3 trên Android. Bảng điều khiển giảng viên dùng Next.js. Hai giao diện gọi FastAPI qua HTTPS/JSON; FastAPI quản lý dữ liệu PostgreSQL.
 
 ## Users
 
