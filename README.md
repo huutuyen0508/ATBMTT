@@ -58,10 +58,16 @@ flutter run "--dart-define=API_BASE_URL=https://${demoHost}:8443" "--dart-define
 Để tạo bản Release APK có R8 obfuscation và SHA-256 certificate pinning (tùy chọn ký bằng Release Keystore riêng qua `mobile/android/key.properties` không commit vào Git; nếu chưa có `key.properties`, Gradle tự fallback sang debug signing để thành viên khác vẫn build được):
 
 ```powershell
-python -m backend.cert_pin "${demoHost}:8443" ./demo-root.crt
+# Chạy từ thư mục gốc. Máy chủ phải có chứng chỉ được Android tin cậy.
+$pins = python -m backend.cert_pin "${demoHost}:8443" ./demo-root.crt | ConvertFrom-StringData
+if (!$pins.cert_sha256_b64) { throw "Không lấy được pin chứng chỉ" }
 Set-Location mobile
-flutter build apk --release "--dart-define=API_BASE_URL=https://${demoHost}:8443" "--dart-define=DEV_CA_PEM_BASE64=$ca64" "--dart-define=API_CERT_PIN_SHA256=<SPKI_PIN>"
+flutter build apk --release "--dart-define=API_BASE_URL=https://${demoHost}:8443" "--dart-define=API_CERT_PINS=$($pins.cert_sha256_b64)"
 ```
+
+`API_CERT_PINS` nhận SHA-256 của chứng chỉ máy chủ (leaf DER), có thể thêm pin dự phòng cách nhau bằng dấu phẩy. Cập nhật pin khi đổi chứng chỉ. Bản release không dùng CA debug.
+
+Để bật Play Integrity, đặt cùng `PLAY_INTEGRITY_MODE` trong `.env` của API và qua `--dart-define=PLAY_INTEGRITY_MODE=mock` hoặc `--dart-define=PLAY_INTEGRITY_MODE=google` của Flutter. Mặc định là `disabled`. Chỉ dùng `mock` trong kiểm thử. Với `google`, thêm `--dart-define=PLAY_INTEGRITY_CLOUD_PROJECT_NUMBER=<số dự án đã liên kết>`, dùng ứng dụng được Google Play công nhận và cấp OAuth access token còn hạn cho `GOOGLE_PLAY_INTEGRITY_ACCESS_TOKEN` ở máy chủ. Cần thay token khi hết hạn.
 
 Để dừng các dịch vụ demo và giữ dữ liệu đã tạo, dùng `docker compose down`.
 

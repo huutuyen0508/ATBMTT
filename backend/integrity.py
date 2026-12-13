@@ -1,5 +1,6 @@
 """Pluggable Android Play Integrity verifier (M6: disabled | mock | google)."""
 
+import hashlib
 import http.client
 import json
 import os
@@ -17,10 +18,16 @@ def integrity_mode() -> str:
     return mode
 
 
+def session_hash(exam_id: str, device_id: str, version: str) -> str:
+    data = json.dumps([exam_id, device_id, version], ensure_ascii=False, separators=(",", ":"))
+    return hashlib.sha256(data.encode()).hexdigest()
+
+
 def verify_play_integrity(
     integrity_token: str | None,
     *,
     expected_package: str | None = None,
+    expected_hash: str | None = None,
 ) -> dict:
     mode = integrity_mode()
     package_name = expected_package or os.environ.get("ANDROID_PACKAGE_NAME", DEFAULT_PACKAGE_NAME)
@@ -45,7 +52,7 @@ def verify_play_integrity(
     if not access_token:
         return {"verified": False, "mode": "google", "verdict": "MISCONFIGURED_CREDENTIALS"}
 
-    body = json.dumps({"integrity_token": token}).encode()
+    body = json.dumps({"integrityToken": token}).encode()
     headers = {
         "Authorization": f"Bearer {access_token}",
         "Content-Type": "application/json",
@@ -74,6 +81,8 @@ def verify_play_integrity(
     req_package = details.get("requestDetails", {}).get("requestPackageName")
     ok = (
         req_package == package_name
+        and bool(expected_hash)
+        and details.get("requestDetails", {}).get("requestHash") == expected_hash
         and app_verdict == "PLAY_RECOGNIZED"
         and "MEETS_DEVICE_INTEGRITY" in device_verdicts
     )

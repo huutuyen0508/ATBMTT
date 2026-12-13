@@ -119,3 +119,5 @@ For example, a late first delivery returns HTTP 409:
 ```json
 {"error":{"code":"session_closed","message":"The session is closed."}}
 ```
+
+For Google Play Integrity standard requests, `requestHash` is the lowercase SHA-256 hex digest of the UTF-8 compact JSON array `[exam_id,device_id,privacy_notice_version]` with no ASCII escaping. The API rejects missing or mismatched hashes.

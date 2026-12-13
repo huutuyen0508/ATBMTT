@@ -8,6 +8,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:uuid/uuid.dart';
 
 import 'api.dart';
+import 'integrity.dart';
 import 'pending_answers.dart';
 
 part 'exam_ui.dart';
@@ -321,11 +322,12 @@ class _ExamScreenState extends State<ExamScreen> with WidgetsBindingObserver {
       attempt = await api.request(
         'POST',
         '/exams/${Uri.encodeComponent(detail!['id'] as String)}/sessions',
-        {
-          'device_id': id,
-          'privacy_notice_version':
-              (detail!['privacy_notice'] as Json)['version'],
-        },
+        await sessionBody(
+          native,
+          detail!['id'] as String,
+          id,
+          (detail!['privacy_notice'] as Json)['version'] as String,
+        ),
       );
     } catch (_) {
       await native.invokeMethod<void>('secure', false);

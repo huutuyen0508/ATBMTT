@@ -38,7 +38,7 @@ from .auth import (
     verify_password,
     verify_score_receipt,
 )
-from .integrity import verify_play_integrity
+from .integrity import session_hash, verify_play_integrity
 from .retention import erase_student_data, run_retention
 from .rules import warnings_for
 
@@ -989,7 +989,10 @@ def open_session(exam_id: Identifier, body: OpenSession, request: Request, db: D
     if body.privacy_notice_version != exam["privacy_notice_version"]:
         raise APIError(403, "privacy_notice_required", "Confirm the current privacy notice first.")
 
-    integrity = verify_play_integrity(body.integrity_token)
+    integrity = verify_play_integrity(
+        body.integrity_token,
+        expected_hash=session_hash(exam_id, body.device_id, body.privacy_notice_version),
+    )
     if not integrity["verified"]:
         record_audit(
             db,

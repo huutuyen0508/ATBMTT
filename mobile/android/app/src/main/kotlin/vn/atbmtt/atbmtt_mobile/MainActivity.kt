@@ -4,6 +4,8 @@ import android.os.Build
 import android.os.Debug
 import android.provider.Settings
 import android.view.WindowManager
+import com.google.android.play.core.integrity.IntegrityManagerFactory
+import com.google.android.play.core.integrity.StandardIntegrityManager
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -68,6 +70,19 @@ class MainActivity : FlutterActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "vn.atbmtt/exam")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
+                    "integrityToken" -> {
+                        val project = call.argument<Number>("project")!!.toLong()
+                        val hash = call.argument<String>("hash")!!
+                        val prepare = StandardIntegrityManager.PrepareIntegrityTokenRequest.builder()
+                            .setCloudProjectNumber(project).build()
+                        val request = StandardIntegrityManager.StandardIntegrityTokenRequest.builder()
+                            .setRequestHash(hash).build()
+                        IntegrityManagerFactory.createStandard(applicationContext)
+                            .prepareIntegrityToken(prepare)
+                            .onSuccessTask { provider -> provider.request(request) }
+                            .addOnSuccessListener { result.success(it.token()) }
+                            .addOnFailureListener { result.error("integrity_failed", it.message, null) }
+                    }
                     "secure" -> {
                         val flag = WindowManager.LayoutParams.FLAG_SECURE
                         if (call.arguments == true) window.addFlags(flag) else window.clearFlags(flag)

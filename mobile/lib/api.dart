@@ -32,6 +32,7 @@ class ExamApi {
 
   static const _url = String.fromEnvironment('API_BASE_URL');
   static const _rawPins = String.fromEnvironment('API_CERT_PINS');
+  static const _obsoletePin = String.fromEnvironment('API_CERT_PIN_SHA256');
 
   ExamApi({List<String>? certPins})
     : _pins = certPins ?? CertificatePinning.parsePins(_rawPins);
@@ -56,6 +57,13 @@ class ExamApi {
     Json? data, {
     required bool attachBearer,
   }) async {
+    if (_pins.isEmpty && (_obsoletePin.isNotEmpty || _rawPins.isNotEmpty)) {
+      throw const ApiError(
+        0,
+        'configuration',
+        'Hãy đặt API_CERT_PINS bằng cert_sha256_b64 của chứng chỉ máy chủ.',
+      );
+    }
     final base = Uri.tryParse(_url);
     if (base == null || base.scheme != 'https' || base.host.isEmpty) {
       throw const ApiError(

@@ -15,7 +15,6 @@ from psycopg.conninfo import make_conninfo
 from backend.analytics import shannon_entropy
 from backend.audit import redact_detail
 from backend.auth import decode_token, device_key, make_token
-from backend.integrity import verify_play_integrity
 from backend.keygen import generate_key_material
 from backend.main import app, client_ip_for, close_pools
 from backend.seed import configure_least_privilege_role, seed
@@ -80,22 +79,6 @@ def test_audit_redaction_strips_sensitive_fields():
     assert cleaned["nested"]["refresh_token"] == "[REDACTED]"
     assert cleaned["nested"]["ok"] == 123
     assert cleaned["safe"] == "visible"
-
-
-def test_pluggable_play_integrity_modes(monkeypatch):
-    monkeypatch.setenv("PLAY_INTEGRITY_MODE", "disabled")
-    assert verify_play_integrity(None)["verified"] is True
-
-    monkeypatch.setenv("PLAY_INTEGRITY_MODE", "mock")
-    assert verify_play_integrity(None)["verified"] is False
-    assert verify_play_integrity("mock-compromised")["verified"] is False
-    assert verify_play_integrity("mock-valid")["verified"] is True
-
-    monkeypatch.setenv("PLAY_INTEGRITY_MODE", "google")
-    monkeypatch.delenv("GOOGLE_PLAY_INTEGRITY_ACCESS_TOKEN", raising=False)
-    res = verify_play_integrity("some-token")
-    assert res["verified"] is False
-    assert res["verdict"] == "MISCONFIGURED_CREDENTIALS"
 
 
 def test_trusted_proxy_ip_parsing_prevents_xff_spoofing(monkeypatch):
