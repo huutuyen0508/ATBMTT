@@ -133,11 +133,23 @@ def parse_questions_json(text: str) -> list[dict]:
     return questions
 
 
+def _sanitize_csv_cell(value):
+    if isinstance(value, str):
+        stripped = value.lstrip(" ")
+        if value.startswith(("\t", "\r", "\n")) or stripped.startswith(("=", "+", "-", "@")):
+            return "'" + value
+    return value
+
+
 def build_results_csv(rows: list[dict]) -> bytes:
     buffer = io.StringIO()
     if not rows:
         return b""
-    writer = csv.DictWriter(buffer, fieldnames=list(rows[0].keys()))
+    fieldnames = list(rows[0].keys())
+    writer = csv.DictWriter(buffer, fieldnames=fieldnames)
     writer.writeheader()
-    writer.writerows(rows)
+    writer.writerows(
+        {key: _sanitize_csv_cell(val) for key, val in row.items()}
+        for row in rows
+    )
     return buffer.getvalue().encode("utf-8-sig")

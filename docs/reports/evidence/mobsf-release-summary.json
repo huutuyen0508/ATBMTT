@@ -1,0 +1,44 @@
+{
+  "file_name": "app-release.apk",
+  "hash": "58eeacf5870b667579a3f134835e6382",
+  "security_score": 89,
+  "grade": null,
+  "high": [],
+  "warning": [
+    {
+      "title": "Broadcast Receiver (androidx.profileinstaller.ProfileInstallReceiver) is Protected by a permission, but the protection level of the permission should be checked. Permission: android.permission.DUMP [android:exported=true]",
+      "description": "A Broadcast Receiver is found to be shared with other apps on the device therefore leaving it accessible to any other application on the device. It is protected by a permission which is not defined in the analysed application. As a result, the protection level of the permission should be checked where it is defined. If it is set to normal or dangerous, a malicious application can request and obtain the permission and interact with the component. If it is set to signature, only applications signed with the same certificate can obtain the permission.",
+      "section": "manifest"
+    },
+    {
+      "title": "The App uses an insecure Random Number Generator.",
+      "description": "The App uses an insecure Random Number Generator.\nhttps://github.com/MobSF/owasp-mstg/blob/master/Document/0x04g-Testing-Cryptography.md#weak-random-number-generators\n\nFiles:\ndefpackage/d.java\ndefpackage/jf.java\ndefpackage/o6.java\ndefpackage/p6.java\ndefpackage/ve.java",
+      "section": "code"
+    }
+  ],
+  "info": [
+    {
+      "title": "The App logs information. Sensitive information should never be logged.",
+      "description": "The App logs information. Sensitive information should never be logged.\nhttps://github.com/MobSF/owasp-mstg/blob/master/Document/0x05d-Testing-Data-Storage.md#logs\n\nFiles:\ndefpackage/a5.java\ndefpackage/a6.java\ndefpackage/a7.java\ndefpackage/ac.java\ndefpackage/al.java\ndefpackage/b6.java\ndefpackage/b7.java\ndefpackage/b8.java\ndefpackage/b9.java\ndefpackage/bi.java\ndefpackage/c7.java\ndefpackage/ci.java\ndefpackage/d0.java\ndefpackage/d7.java\ndefpackage/dd.java\ndefpackage/dj.java\ndefpackage/f6.java\ndefpackage/f7.java\ndefpackage/g7.java\ndefpackage/g9.java\ndefpackage/h0.java\ndefpackage/h9.java\ndefpackage/ik.java\ndefpackage/j4.java\ndefpackage/j9.java\ndefpackage/l0.java\ndefpackage/mk.java\ndefpackage/n6.java\ndefpackage/n8.java\ndefpackage/o7.java\ndefpackage/p4.java\ndefpackage/p8.java\ndefpackage/pj.java\ndefpackage/q4.java\ndefpackage/q8.java\ndefpackage/s4.java\ndefpackage/t4.java\ndefpackage/u0.java\ndefpackage/uh.java\ndefpackage/v7.java\ndefpackage/w.java\ndefpackage/x4.java\ndefpackage/x8.java\ndefpackage/y4.java",
+      "section": "code"
+    }
+  ],
+  "secure": [
+    {
+      "title": "Base config is configured to disallow clear text traffic to all domains",
+      "description": "Scope:\n*\n\n",
+      "section": "network"
+    },
+    {
+      "title": "This App may have root detection capabilities.",
+      "description": "This App may have root detection capabilities.\nhttps://github.com/MobSF/owasp-mstg/blob/master/Document/0x05j-Testing-Resiliency-Against-Reverse-Engineering.md#testing-root-detection-mstg-resilience-1\n\nFiles:\nvn/atbmtt/atbmtt_mobile/MainActivity.java",
+      "section": "code"
+    },
+    {
+      "title": "This application has no privacy trackers",
+      "description": "This application does not include any user or device trackers. Unable to find trackers during static analysis.",
+      "section": "trackers"
+    }
+  ],
+  "hotspot": []
+}

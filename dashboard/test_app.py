@@ -35,9 +35,13 @@ class ExamIOTest(unittest.TestCase):
     def test_format_vn_time_and_csv_export(self):
         self.assertEqual(format_vn_time("2026-12-07T08:00:00Z"), "07/12/2026 15:00:00")
         self.assertEqual(format_vn_time(None), "—")
-        exported = build_results_csv([{"Thí sinh": "student1", "Điểm": "4/20"}]).decode("utf-8-sig")
+        exported = build_results_csv([
+            {"Thí sinh": "student1", "Điểm": "4/20"},
+            {"Thí sinh": "=CMD|'/C calc'!A0", "Điểm": "+1/20"},
+        ]).decode("utf-8-sig")
         self.assertIn("Thí sinh,Điểm", exported)
         self.assertIn("student1,4/20", exported)
+        self.assertIn("'=CMD|'/C calc'!A0,'+1/20", exported)
 
 
 class DashboardTest(unittest.TestCase):

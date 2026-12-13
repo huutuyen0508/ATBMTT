@@ -1,31 +1,32 @@
 # Kiến trúc hệ thống thi trắc nghiệm
 
-**Trạng thái:** Kiến trúc mục tiêu của MVP Android 10 ngày, trước triển khai.
+**Trạng thái:** Kiến trúc đã triển khai và gia cố bảo mật (MVP + M6–M8).
 
-Tài liệu diễn giải yêu cầu FR-01–FR-08 và tiêu chí AC-01–AC-07 trong [PRD v1.0](product/PRD-Thi-trac-nghiem.docx). Tiến độ, quyết định cần chốt và kết quả kiểm thử được ghi trong [kế hoạch MVP](plans/active/mvp-thi-trac-nghiem.md).
+Tài liệu diễn giải yêu cầu FR-01–FR-08, tiêu chí AC-01–AC-07 và lộ trình nâng cấp M6–M8 trong [PRD v1.0](product/PRD-Thi-trac-nghiem.docx). Tiến độ và bằng chứng kiểm thử được ghi trong [kế hoạch MVP](plans/active/mvp-thi-trac-nghiem.md) và [kế hoạch gia cố bảo mật M6–M8](plans/active/security-hardening-and-m6-m8.md).
 
 ## 1. Thành phần và ranh giới
 
-FastAPI là đầu mối cho app và dashboard. Máy chủ quyết định quyền truy cập, biến thể, hạn nộp, điểm và cảnh báo. PostgreSQL lưu trạng thái đã được máy chủ chấp nhận.
+Caddy 2 (TLS + Security Headers + giới hạn body 1MB) là cổng HTTPS duy nhất. FastAPI là đầu mối nghiệp vụ và bảo mật cho App Android và Next.js BFF. PostgreSQL 17 nằm trong mạng Docker nội bộ cô lập (`db-internal: internal: true`).
 
 ```mermaid
 flowchart LR
-    Student["Thí sinh"] --> Android["App Flutter trên Android"]
-    Teacher["Giảng viên"] --> Dashboard["Dashboard Streamlit"]
-    Android -->|"HTTPS · Phiên thi, đáp án, sự kiện"| API["FastAPI"]
-    Dashboard -->|"HTTPS · Điểm và cảnh báo theo quyền"| API
-    API -->|"Đọc và ghi dữ liệu"| DB[("PostgreSQL")]
+    Student["Thí sinh"] --> Android["App Flutter Android\n(FLAG_SECURE, Keystore Queue, Cert Pinning)"]
+    Teacher["Giảng viên"] --> Web["Next.js BFF Dashboard\n(__Host Cookies, Ed25519 Verify)"]
+    Android -->|"HTTPS :8443"| Gateway["Caddy 2 Gateway\n(HSTS, CSP, nosniff)"]
+    Web -->|"HTTPS nội bộ"| Gateway
+    Gateway -->|"HTTP nội bộ :8000"| API["FastAPI Backend (non-root)\n(EdDSA JWT, Refresh Rotation, Dual-Lock, Audit Chain)"]
+    API -->|"db-internal"| DB[("PostgreSQL 17")]
     Seed["Dữ liệu đề mẫu · 20 câu"] --> DB
 ```
 
 | Thành phần | Trách nhiệm | Phụ trách |
 | --- | --- | --- |
-| Flutter/Dart trên Android | Đăng nhập, hiển thị thông báo quyền riêng tư, đề và đồng hồ. Gửi đáp án, yêu cầu nộp và tín hiệu trong phiên. Hiển thị trạng thái đồng bộ. | TV1 |
-| FastAPI | Xác thực JWT và phân quyền, cấp biến thể, điều phối phiên, tiếp nhận bài làm và sự kiện, chấm điểm, tính cảnh báo. | TV2 |
-| PostgreSQL | Lưu đề seed, biến thể, phiên, lựa chọn, kết quả, sự kiện và cảnh báo. Hỗ trợ các thao tác nhất quán khi xử lý yêu cầu đồng thời hoặc gửi lại. | TV2 |
-| Streamlit | Tra cứu trạng thái, điểm và lý do cảnh báo qua API theo phạm vi của giảng viên. | TV3 |
+| Flutter/Dart trên Android | Đăng nhập + tự refresh token (single-flight), thông báo quyền riêng tư, đề và đồng hồ. Lưu bền vững hàng đợi đáp án/sự kiện trong Keystore, Certificate Pinning, `FLAG_SECURE`, phát hiện root mở rộng. | TV1 |
+| FastAPI | Xác thực JWT `Ed25519` (`EdDSA`), Refresh Token Rotation + Reuse Detection, thu hồi phiên (`/auth/logout`), chống phát lại nonce, Rate-Limit 3 tầng trên PostgreSQL, khóa kép `(student_id, exam_id)` & `device_key`, quota, Tamper-Evident `audit_logs`, GDPR retention/erasure, Play Integrity pluggable, phân tích M7–M8. | TV2 |
+| PostgreSQL 17 | Lưu tài khoản, đề, phiên, biến thể, đáp án, sự kiện, refresh/revoked tokens, rate-limit attempts, nonces và chuỗi băm `audit_logs` trong mạng cô lập. | TV2 |
+| Next.js BFF (và Streamlit dự phòng) | Xác minh chữ ký JWT bằng Public Key `Ed25519`, tự xoay vòng cookie `__Host-`, rà soát kết quả/cảnh báo, xuất CSV an toàn và tạo đề (kèm `max_attempts`). | TV3 |
 
-Môi trường demo dùng PostgreSQL qua Docker Compose, dữ liệu giả lập và HTTPS cho các luồng API. Pinning, Play Integrity, quản trị đề trên web, xóa tự động và iOS thuộc lộ trình sau MVP.
+Môi trường demo dùng PostgreSQL 17 qua Docker Compose với container không đặc quyền (`non-root`, `cap_drop: ALL`). Play Integrity chạy kiến trúc pluggable (`disabled`/`mock`/`google`), mặc định ở chế độ demo. iOS thuộc lộ trình M9.
 
 ## 2. Luồng thi và vòng đời phiên
 

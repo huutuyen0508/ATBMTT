@@ -1,0 +1,323 @@
+"use client";
+
+import { Activity, AlertCircle, CheckCircle2, RefreshCw, ShieldCheck, Trash2 } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { dashboardRequest } from "@/lib/client";
+import { formatTime, type Exam } from "@/lib/results";
+
+type AuditEntry = {
+  id: number;
+  occurred_at: string;
+  actor_id: string | null;
+  actor_role: string | null;
+  action: string;
+  target_type: string | null;
+  target_id: string | null;
+  status_code: number;
+  client_ip: string | null;
+};
+
+type VerifyState = { valid: boolean; checked_entries: number; first_broken_id: number | null };
+
+type ExamAnalytics = {
+  exam_id: string;
+  session_count: number;
+  similar_pairs: {
+    student_a: string;
+    student_b: string;
+    shared_questions: number;
+    matching_choices: number;
+    similarity_ratio: number;
+  }[];
+  session_entropy: {
+    session_id: string;
+    student_id: string;
+    answered_count: number;
+    position_entropy_bits: number;
+  }[];
+  note: string;
+};
+
+type RetentionSummary = {
+  deleted_events: number;
+  deleted_sessions: number;
+  deleted_revoked_tokens: number;
+  deleted_refresh_tokens: number;
+  deleted_login_attempts: number;
+  deleted_nonces: number;
+};
+
+export default function SecurityScreen() {
+  const [entries, setEntries] = useState<AuditEntry[]>([]);
+  const [verify, setVerify] = useState<VerifyState | null>(null);
+  const [exams, setExams] = useState<Exam[]>([]);
+  const [selectedExam, setSelectedExam] = useState("");
+  const [analytics, setAnalytics] = useState<ExamAnalytics | null>(null);
+  const [students, setStudents] = useState<string[]>([]);
+  const [eraseTarget, setEraseTarget] = useState("");
+  const [confirmErase, setConfirmErase] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [busyAction, setBusyAction] = useState(false);
+  const [error, setError] = useState("");
+  const [statusMessage, setStatusMessage] = useState("");
+
+  const loadAll = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const [auditRes, verifyRes, examRes, studentRes] = await Promise.all([
+        dashboardRequest<{ entries: AuditEntry[] }>("audit-logs?limit=50"),
+        dashboardRequest<VerifyState>("audit-logs/verify"),
+        dashboardRequest<{ exams: Exam[] }>("exams"),
+        dashboardRequest<{ students: string[] }>("students"),
+      ]);
+      setEntries(auditRes.entries);
+      setVerify(verifyRes);
+      setExams(examRes.exams);
+      setStudents(studentRes.students);
+      setSelectedExam((cur) => (examRes.exams.some((e) => e.id === cur) ? cur : (examRes.exams[0]?.id ?? "")));
+      setEraseTarget((cur) => (studentRes.students.includes(cur) ? cur : (studentRes.students[0] ?? "")));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Không thể tải dữ liệu bảo mật.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadAll();
+  }, [loadAll]);
+
+  useEffect(() => {
+    if (!selectedExam) {
+      setAnalytics(null);
+      return;
+    }
+    let cancelled = false;
+    void dashboardRequest<ExamAnalytics>(`exams/${encodeURIComponent(selectedExam)}/analytics`)
+      .then((data) => {
+        if (!cancelled) setAnalytics(data);
+      })
+      .catch(() => {
+        if (!cancelled) setAnalytics(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedExam]);
+
+  async function runRetention() {
+    setBusyAction(true);
+    setError("");
+    setStatusMessage("");
+    try {
+      const summary = await dashboardRequest<RetentionSummary>("privacy/retention/run", { method: "POST" });
+      setStatusMessage(
+        `Đã dọn dữ liệu quá hạn: ${summary.deleted_events} sự kiện (>14 ngày), ${summary.deleted_sessions} phiên (>30 ngày), ${summary.deleted_nonces} nonce hết hạn.`,
+      );
+      await loadAll();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Không thể chạy dọn dữ liệu quá hạn.");
+    } finally {
+      setBusyAction(false);
+    }
+  }
+
+  async function eraseStudent() {
+    if (!eraseTarget || !confirmErase) return;
+    setBusyAction(true);
+    setError("");
+    setStatusMessage("");
+    try {
+      const res = await dashboardRequest<{ student_id: string; deleted_sessions: number; revoked_tokens: number }>(
+        `privacy/students/${encodeURIComponent(eraseTarget)}`,
+        { method: "DELETE" },
+      );
+      setConfirmErase(false);
+      setStatusMessage(
+        `Đã xóa dữ liệu thi của ${res.student_id} theo GDPR Điều 17 (${res.deleted_sessions} phiên, thu hồi ${res.revoked_tokens} token).`,
+      );
+      await loadAll();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Không thể xóa dữ liệu thí sinh.");
+    } finally {
+      setBusyAction(false);
+    }
+  }
+
+  return (
+    <div className="section-stack">
+      <header className="page-heading">
+        <div>
+          <h1>Bảo mật &amp; Quyền riêng tư</h1>
+          <p>Giám sát nhật ký chống sửa đổi (Hash-Chain), phân tích hành vi M7–M8 và thực thi GDPR Điều 5 &amp; 17.</p>
+        </div>
+        <button className="button secondary" disabled={loading || busyAction} onClick={() => void loadAll()}>
+          <RefreshCw size={16} aria-hidden /> Kiểm chứng lại
+        </button>
+      </header>
+
+      {error && <p className="notice error" role="alert"><AlertCircle size={18} aria-hidden /> {error}</p>}
+      {statusMessage && <p className="notice success" role="status"><CheckCircle2 size={18} aria-hidden /> {statusMessage}</p>}
+
+      {verify && (
+        <dl className="kpi-grid" aria-label="Tóm tắt toàn vẹn bảo mật">
+          <div className="panel kpi">
+            <dt>Toàn vẹn chuỗi Audit Log</dt>
+            <dd className={verify.valid ? "success-text" : "review-text"}>
+              {verify.valid ? "Hợp lệ" : `Gãy tại #${verify.first_broken_id}`}
+            </dd>
+          </div>
+          <div className="panel kpi">
+            <dt>Bản ghi đã xác minh</dt>
+            <dd>{verify.checked_entries}</dd>
+          </div>
+          <div className="panel kpi">
+            <dt>Lưu giữ sự kiện (GDPR)</dt>
+            <dd>14 ngày</dd>
+          </div>
+          <div className="panel kpi">
+            <dt>Lưu giữ bài làm (GDPR)</dt>
+            <dd>30 ngày</dd>
+          </div>
+        </dl>
+      )}
+
+      <section className="panel table-panel" aria-labelledby="audit-heading">
+        <header className="panel-heading">
+          <h2 id="audit-heading"><ShieldCheck size={18} aria-hidden /> Nhật ký bảo mật gần đây (Append-Only Hash-Chain)</h2>
+          <span className={`pill ${verify?.valid ? "active" : "review"}`}>
+            {verify?.valid ? "HMAC-SHA256 hợp lệ" : "Cần kiểm tra"}
+          </span>
+        </header>
+        {entries.length === 0 ? (
+          <p className="empty">Chưa có bản ghi nhật ký bảo mật.</p>
+        ) : (
+          <div className="table-scroll" tabIndex={0} aria-label="Bảng nhật ký bảo mật">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">ID</th>
+                  <th scope="col">Thời điểm (UTC+7)</th>
+                  <th scope="col">Sự kiện</th>
+                  <th scope="col">Tài khoản</th>
+                  <th scope="col">Mã HTTP</th>
+                  <th scope="col">IP nguồn</th>
+                </tr>
+              </thead>
+              <tbody>
+                {entries.map((entry) => (
+                  <tr key={entry.id}>
+                    <td>#{entry.id}</td>
+                    <td>{formatTime(entry.occurred_at)}</td>
+                    <th scope="row">{entry.action}</th>
+                    <td>{entry.actor_id ?? "—"}</td>
+                    <td>
+                      <span className={`pill ${entry.status_code >= 400 ? "review" : "active"}`}>
+                        {entry.status_code}
+                      </span>
+                    </td>
+                    <td>{entry.client_ip ?? "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      <section className="panel form-panel" aria-labelledby="analytics-heading">
+        <header className="form-section-head">
+          <Activity size={19} aria-hidden />
+          <h2 id="analytics-heading">Phân tích thống kê tham khảo (M7–M8)</h2>
+          {exams.length > 0 && (
+            <label style={{ minWidth: 220 }}>
+              <select aria-label="Chọn đề phân tích" value={selectedExam} onChange={(e) => setSelectedExam(e.target.value)}>
+                {exams.map((ex) => <option key={ex.id} value={ex.id}>{ex.title}</option>)}
+              </select>
+            </label>
+          )}
+        </header>
+        {!analytics ? (
+          <p className="muted">Chọn đề thi để xem phân tích tương đồng đáp án và Shannon entropy (chỉ phục vụ rà soát, không ảnh hưởng điểm).</p>
+        ) : (
+          <div className="section-stack">
+            <p className="muted">
+              Tổng số phiên phân tích: <strong>{analytics.session_count}</strong> · Cặp trùng đáp án ≥85% (≥5 câu chung): <strong>{analytics.similar_pairs.length}</strong>.
+            </p>
+            {analytics.similar_pairs.length > 0 && (
+              <div className="table-scroll">
+                <table>
+                  <thead>
+                    <tr><th scope="col">Thí sinh A</th><th scope="col">Thí sinh B</th><th scope="col">Câu chung</th><th scope="col">Tỷ lệ trùng</th></tr>
+                  </thead>
+                  <tbody>
+                    {analytics.similar_pairs.map((p, idx) => (
+                      <tr key={idx}>
+                        <td>{p.student_a}</td><td>{p.student_b}</td><td>{p.matching_choices}/{p.shared_questions}</td>
+                        <td><span className="pill review">{Math.round(p.similarity_ratio * 100)}%</span></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            {analytics.session_entropy.length > 0 && (
+              <div className="table-scroll">
+                <table>
+                  <thead>
+                    <tr><th scope="col">Thí sinh</th><th scope="col">Số câu đã chọn</th><th scope="col">Shannon Entropy vị trí (bit)</th></tr>
+                  </thead>
+                  <tbody>
+                    {analytics.session_entropy.map((item) => (
+                      <tr key={item.session_id}>
+                        <th scope="row">{item.student_id}</th>
+                        <td>{item.answered_count}</td>
+                        <td>{item.position_entropy_bits.toFixed(2)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        )}
+      </section>
+
+      <section className="panel form-panel" aria-labelledby="gdpr-heading">
+        <header className="form-section-head">
+          <Trash2 size={19} aria-hidden />
+          <h2 id="gdpr-heading">Quản trị Quyền riêng tư (GDPR Điều 5 &amp; 17)</h2>
+        </header>
+        <div className="creation-columns">
+          <div className="section-stack">
+            <p className="muted">
+              Chính sách lưu giữ tối thiểu hóa dữ liệu: xóa tự động sự kiện chống gian lận quá <strong>14 ngày</strong> và phiên thi đã đóng quá <strong>30 ngày</strong> cùng token/nonce hết hạn.
+            </p>
+            <div>
+              <button type="button" className="button secondary" disabled={busyAction} onClick={() => void runRetention()}>
+                <RefreshCw size={16} aria-hidden /> Chạy dọn dữ liệu quá hạn ngay
+              </button>
+            </div>
+          </div>
+          <div className="section-stack">
+            <label>Xóa dữ liệu thi theo yêu cầu thí sinh (GDPR Điều 17)
+              <select value={eraseTarget} onChange={(e) => setEraseTarget(e.target.value)} disabled={busyAction || !students.length}>
+                {students.map((id) => <option key={id} value={id}>{id}</option>)}
+              </select>
+            </label>
+            <label className="checkbox-row">
+              <input type="checkbox" checked={confirmErase} onChange={(e) => setConfirmErase(e.target.checked)} disabled={busyAction} />
+              Tôi xác nhận xóa toàn bộ phiên thi, bài làm và thu hồi token của thí sinh này
+            </label>
+            <div>
+              <button type="button" className="button primary" disabled={busyAction || !confirmErase || !eraseTarget} onClick={() => void eraseStudent()}>
+                <Trash2 size={16} aria-hidden /> Xóa dữ liệu thí sinh
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}

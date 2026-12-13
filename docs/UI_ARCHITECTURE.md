@@ -48,10 +48,11 @@ Dashboard trình bày thời điểm theo UTC+7. Điểm bất thường 0–4 v
 | `422 invalid_request` / `429 rate_limited` | Chỉ ra dữ liệu cần sửa khi xác định được; với giới hạn đăng nhập, hướng dẫn chờ rồi thử lại |
 | Mạng hoặc lỗi máy chủ | Báo tải/gửi chưa thành công; chỉ hiện đã lưu hoặc đã nộp khi có phản hồi xác nhận |
 
-## Điểm cần xác nhận
+## Điểm đã chốt cho M6–M8
 
-- [OPEN] Có yêu cầu khôi phục lựa chọn chưa đồng bộ sau khi hệ điều hành kết thúc tiến trình không? Hàng đợi lựa chọn hiện ở bộ nhớ ứng dụng.
-- [OPEN] Nếu token hết hạn giữa lúc thi, yêu cầu phục hồi bài đang làm và lựa chọn đang chờ sau khi đăng nhập lại là gì?
+- Hàng đợi lựa chọn (`pending`) và sự kiện (`events`, đặc biệt tín hiệu chuyển nền `R03`) được lưu bền vững theo `session_id` trong vùng lưu trữ mã hóa Android Keystore (`flutter_secure_storage`) để không mất dữ liệu khi hệ điều hành đóng tiến trình.
+- Khi Access Token (15 phút) hết hạn giữa phiên thi, `ExamApi` tự động gọi `POST /auth/refresh` (cơ chế single-flight tránh race condition) và gửi lại yêu cầu đang chờ. Chỉ khi Refresh Token bị thu hồi hoặc hết hạn mới yêu cầu đăng nhập lại, đồng thời giữ nguyên hàng đợi cục bộ để đồng bộ tiếp sau khi xác thực lại.
+- Giữ nguyên bố cục và hệ thống giao diện hiện tại của App Android (`mobile/lib/exam_ui.dart`) và Next.js Dashboard (`web/`).
 
 ## Mốc đối chiếu khi shape, audit và polish
 

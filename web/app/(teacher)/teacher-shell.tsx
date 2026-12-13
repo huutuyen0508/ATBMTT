@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ClipboardList, FilePlus2, LogOut, Plus, ShieldCheck } from "lucide-react";
+import { ClipboardList, FilePlus2, LogOut, Plus, ShieldAlert, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { dashboardRequest } from "@/lib/client";
 
 const pages = [
   { href: "/results", name: "Kết quả & Cảnh báo", Icon: ClipboardList },
   { href: "/exams/new", name: "Tạo đề thi mới", Icon: FilePlus2 },
+  { href: "/security", name: "Bảo mật & Quyền riêng tư", Icon: ShieldAlert },
 ];
 
 export default function TeacherShell({ children }: { children: React.ReactNode }) {

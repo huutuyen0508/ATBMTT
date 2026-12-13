@@ -20,17 +20,29 @@ for exam access, session deadlines, scores, and warnings.
 
 | Method and path | Access | Request and success response |
 | --- | --- | --- |
-| `POST /auth/login` | Public | `{username,password}` → `{access_token,token_type,role}`. The token expires. A repeat can issue another token. Rate limited to 10 failed attempts per 60 seconds per client IP and username (`429 rate_limited`). |
-| `GET /exams` | Authenticated | `{exams:[{id,title,duration_seconds,privacy_notice_version}]}`, limited to the caller's exam scope. Safe to retry. |
+| `POST /auth/login` | Public | `{username,password,device_id?}` → `{access_token,refresh_token,token_type,expires_in,role}`. Access tokens are Ed25519 (`EdDSA`) JWTs with 15-minute TTL (`jti`, `iat`, `nbf`, `exp`, `iss`, `aud`, `ver`, `fam`); refresh tokens expire in 12 hours and rotate on use. Rate limited in PostgreSQL across 3 tiers: 10 failures/60s per `(ip, username)`, 30 failures/60s per `ip`, and 20 failures/300s per `username` (`429 rate_limited`). |
+| `POST /auth/refresh` | Public (valid refresh token) | `{refresh_token}` → `{access_token,refresh_token,token_type,expires_in,role}`. Rotates the refresh token atomically. Reusing an already-rotated refresh token triggers **Reuse Detection**: revokes the entire token family, bumps `token_version`, logs a `CRITICAL` audit entry, and returns `401 authentication_required`. |
+| `POST /auth/logout` | Authenticated | `{refresh_token?}` → `{ok:true}`. Revokes the current access token `jti` and the refresh token family server-side. Supports `X-Request-Nonce` + `X-Request-Timestamp` anti-replay headers (enforced when `REQUIRE_ANTI_REPLAY=1`). |
+| `POST /auth/change-password` | Authenticated | `{current_password,new_password}` → `{ok:true}`. Enforces password strength (10–256 chars with letter + digit), bumps `token_version`, and revokes all prior refresh/access tokens. |
+| `GET /exams` | Authenticated | `{exams:[{id,title,duration_seconds,max_attempts,privacy_notice_version}]}`, limited to the caller's exam scope. Safe to retry. |
 | `GET /students` | Teacher | `{students:[student_id,...]}` listing assignable student account IDs. Safe to retry. |
-| `POST /exams` | Teacher | `{id?,title,duration_seconds,questions:[{text,choices:[...],correct_index}],student_ids?}` → `{id,title,duration_seconds,privacy_notice_version,question_count,assigned_students}`. Creates a new exam, assigns the creator teacher and selected students (or all students when `student_ids` is omitted). |
+| `POST /students` | Teacher | `{id,password}` → `201 {id,role,is_active}`. Creates a student account with an individual strong password. |
+| `PATCH /students/{student_id}/status` | Teacher | `{is_active}` → `{id,is_active}`. Locks/unlocks a student account and immediately revokes tokens when locked. |
+| `POST /exams` | Teacher | `{id?,title,duration_seconds,max_attempts?,questions:[{text,choices:[...],correct_index}],student_ids?}` → `{id,title,duration_seconds,max_attempts,privacy_notice_version,question_count,assigned_students}`. `max_attempts` defaults to `1` (`1..10`). Creates a new exam, assigns the creator teacher and selected students (or all students when `student_ids` is omitted). Supports optional anti-replay headers. |
 | `GET /exams/{exam_id}` | Authenticated, scoped to exam | Exam summary plus `privacy_notice:{version,purpose,data_collected,access,retention,contact}`. Safe to retry. |
-| `POST /exams/{exam_id}/sessions` | Assigned student | `{device_id,privacy_notice_version}` → session. The submitted version confirms that the notice was read. A repeat for the same account, exam, and device resumes the active session and returns its original variant and deadline. An active session that does not match all three returns a device conflict. |
+| `POST /exams/{exam_id}/sessions` | Assigned student | `{device_id,privacy_notice_version,integrity_token?}` → session. Confirms privacy notice version and records `privacy_notice_accepted_at`. Verifies `integrity_token` when Play Integrity mode is enabled (`mock` or `google`). Enforces dual-locking: (1) same `(student, exam, device)` resumes the active session; (2) same `(student, exam)` on another device returns `409 active_account_session`; (3) same `device` with another active session returns `409 active_device_session`; (4) exceeding `exam.max_attempts` returns `409 attempt_limit_reached`. |
 | `GET /sessions/{session_id}` | Student owner | Session. Safe to retry. |
-| `PUT /sessions/{session_id}/answers/{question_id}` | Student owner | `{choice_id,mutation_id,elapsed_ms?}` → `{question_id,choice_id,mutation_id,saved_at}`. The question and choice must belong to the session variant. |
-| `POST /sessions/{session_id}/events` | Student owner | `{event_id,type,signal?}` → `{event_id,received_at}`. Types are `background` and `root`. A root event includes the signal type. An app return does not create a background event. |
-| `POST /sessions/{session_id}/submit` | Student owner | Empty body → `{session_id,status,score,total_questions,closed_at}`. Repeats return the stored result, including if the session expired. |
-| `GET /exams/{exam_id}/results` | Assigned teacher | `{results:[{session_id,student_id,status,score,total_questions,started_at,deadline_at,closed_at,anomaly_score,warnings}]}`. Warnings contain `{rule,reason,observed,threshold}`. Safe to retry. |
+| `PUT /sessions/{session_id}/answers/{question_id}` | Student owner | `{choice_id,mutation_id,elapsed_ms?}` → `{question_id,choice_id,mutation_id,saved_at}`. The question and choice must belong to the session variant. Enforces per-session mutation quota (max 500 distinct receipts; `429 quota_exceeded`). |
+| `POST /sessions/{session_id}/events` | Student owner | `{event_id,type,signal?}` → `{event_id,received_at}`. Types are `background` and `root`. A root event includes the signal type. An app return does not create a background event. Enforces per-session event quota (max 100 distinct events; `429 quota_exceeded`). |
+| `POST /sessions/{session_id}/submit` | Student owner | Empty body → `{session_id,status,score,total_questions,closed_at,receipt,receipt_signature}`. Repeats return the stored result and Ed25519 signed score receipt, including if the session expired. |
+| `POST /receipts/verify` | Authenticated | `{receipt,receipt_signature}` → `{valid}`. Cryptographically verifies an Ed25519 score receipt for non-repudiation. |
+| `POST /sessions/{session_id}/revoke` | Assigned teacher | `{reason}` → `{session_id,status,score,total_questions,closed_at,revoke_reason}`. Emergency revocation of an active session; immediately evicts student tokens and logs `session.revoked`. |
+| `GET /exams/{exam_id}/results` | Assigned teacher | `{results:[{session_id,student_id,attempt_number,status,score,total_questions,started_at,deadline_at,closed_at,privacy_notice_accepted_at,anomaly_score,warnings}]}`. Warnings contain `{rule,reason,observed,threshold}`. Safe to retry. |
+| `GET /exams/{exam_id}/analytics` | Assigned teacher | `{exam_id,session_count,similar_pairs,question_timing_zscores,session_entropy,note}`. M7–M8 statistical signals (answer similarity by question ID, first-answer timing z-scores, choice Shannon entropy). Advisory only; never modifies scores or R01–R04. |
+| `GET /audit-logs` | Teacher | Query `?limit=100` → `{entries:[{id,occurred_at,actor_id,actor_role,action,target_type,target_id,status_code,client_ip,detail,prev_hash,entry_hash}]}`. Read-only security audit trail. |
+| `GET /audit-logs/verify` | Teacher | `{valid,checked_entries,first_broken_id}`. Verifies the HMAC-SHA256 hash chain across all `audit_logs` rows. |
+| `POST /privacy/retention/run` | Teacher | Empty body → `{deleted_events,deleted_sessions,deleted_revoked_tokens,deleted_refresh_tokens,deleted_login_attempts,deleted_nonces}`. Enforces GDPR Art. 5/17 retention windows (14 days for events, 30 days for closed sessions, plus expired auth/rate-limit records). |
+| `DELETE /privacy/students/{student_id}` | Teacher | `{student_id,deleted_sessions,revoked_tokens}` (GDPR Art. 17 right to erasure for a student's exam data and active sessions; logs an anonymized erasure receipt in `audit_logs`). Supports optional anti-replay headers. |
 
 A session contains `id`, `exam_id`, `status`, `started_at`,
 `deadline_at`, `server_time`, `questions`, and `answers`. Each question
@@ -92,11 +104,15 @@ display the message.
 | 403 | `forbidden` / `privacy_notice_required` | Role disallows operation, or current privacy notice version was not confirmed. |
 | 404 | `not_found` | Object is absent or outside caller's scope. |
 | 409 | `active_device_session` | Device already has an incompatible active session. |
+| 409 | `active_account_session` | Account already has an active session for this exam on another device. |
+| 409 | `attempt_limit_reached` | Account has reached `exam.max_attempts` for this exam. |
 | 409 | `session_closed` | First delivery of an answer or event for a submitted or expired session. |
 | 409 | `id_conflict` | Accepted ID was reused with a different payload. |
+| 409 | `replay_detected` | Anti-replay nonce was already used or timestamp fell outside the ±120s window. |
 | 409 | `exam_exists` | Exam ID already exists when creating a new exam. |
 | 422 | `invalid_request` | Malformed input, unsupported event type, or choice outside the session variant. |
-| 429 | `rate_limited` | Too many failed login attempts for this client IP and username within 60 seconds. |
+| 429 | `rate_limited` | Too many failed login attempts within the enforcement window. |
+| 429 | `quota_exceeded` | Session exceeded the allowed answer mutation or event quota. |
 
 For example, a late first delivery returns HTTP 409:
 

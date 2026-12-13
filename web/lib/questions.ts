@@ -2,9 +2,9 @@ import { parse } from "csv-parse/sync";
 
 export type Question = { text: string; choices: string[]; correct_index: number };
 export type ExamInput = {
-  id?: string; title: string; duration_seconds: number; questions: Question[]; student_ids: string[];
+  id?: string; title: string; duration_seconds: number; max_attempts?: number; questions: Question[]; student_ids: string[];
 };
-export type CreatedExam = { id: string; title: string; question_count: number; assigned_students: string[] };
+export type CreatedExam = { id: string; title: string; max_attempts?: number; question_count: number; assigned_students: string[] };
 
 export const sampleQuestions: Question[] = [
   { text: "HTTPS bảo vệ yếu tố nào?", choices: ["Bí mật và toàn vẹn dữ liệu", "Tốc độ CPU", "Kích thước tệp"], correct_index: 0 },

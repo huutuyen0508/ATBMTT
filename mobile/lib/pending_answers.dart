@@ -27,6 +27,35 @@ class PendingAnswers {
     }
   }
 
+  List<Map<String, dynamic>> toJsonList() => [
+    for (final item in _pending.values)
+      {
+        'question': item.question,
+        'choice': item.choice,
+        'id': item.id,
+        if (item.elapsedMs != null) 'elapsed_ms': item.elapsedMs,
+      },
+  ];
+
+  void restoreFromJson(List<dynamic> rawItems) {
+    _pending.clear();
+    for (final entry in rawItems) {
+      if (entry is! Map) continue;
+      final question = entry['question'];
+      final choice = entry['choice'];
+      final id = entry['id'];
+      final elapsed = entry['elapsed_ms'];
+      if (question is String && choice is String && id is String) {
+        _pending[question] = (
+          question: question,
+          choice: choice,
+          id: id,
+          elapsedMs: elapsed is int ? elapsed : null,
+        );
+      }
+    }
+  }
+
   void clear() => _pending.clear();
 }
 

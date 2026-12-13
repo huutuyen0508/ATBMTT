@@ -1,5 +1,6 @@
 import 'package:atbmtt_mobile/api.dart';
 import 'package:atbmtt_mobile/main.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -107,6 +108,13 @@ void main() {
 class _ExamFixture implements ExamApi {
   @override
   String? token;
+  @override
+  String? refreshToken;
+  @override
+  Future<void> Function(String accessToken, String? refreshToken)?
+  onTokensUpdated;
+  @override
+  Future<void> Function()? onTokensCleared;
   bool online = false;
   int submitCount = 0;
 

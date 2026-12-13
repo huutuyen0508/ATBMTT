@@ -43,10 +43,11 @@ ATBMTT là ứng dụng thi trắc nghiệm trực tuyến cho đồ án An toà
 | Điểm bài / điểm bất thường | Kết quả chấm bài / số quy tắc R01–R04 được kích hoạt (0–4) |
 | Cảnh báo | Tín hiệu kèm lý do, giá trị quan sát và ngưỡng để giảng viên rà soát |
 
-### Cần xác nhận
+### Quyết định đã chốt
 
-- [OPEN] Tạo đề và xuất CSV thuộc phạm vi phát hành nào?
-- [OPEN] Trước khi dùng dữ liệu thật, ai phê duyệt cơ sở xử lý, thời hạn lưu, phạm vi truy cập, quy trình xóa và kênh liên hệ?
+- Tạo đề (kèm cấu hình `max_attempts`) và xuất CSV nằm trong phạm vi bản nộp cuối cùng (đã triển khai từ M7) với quyền hạn chỉ dành cho tài khoản `teacher`.
+- Chính sách dữ liệu demo & GDPR Điều 5/17: giữ dữ liệu sự kiện chống gian lận tối đa 14 ngày, phiên/bài làm tối đa 30 ngày, hỗ trợ xóa tự động (`retention`) và xóa theo yêu cầu `student_id`. Trước khi vận hành với sinh viên thật ngoài môn học, đơn vị tổ chức thi sẽ phê duyệt văn bản pháp lý chính thức theo Điều 6.
+- Play Integrity (M6) triển khai theo kiến trúc pluggable (`disabled`/`mock`/`google`), mặc định chạy chế độ demo/mock cho đồ án môn học vì không sử dụng tài khoản Google Play Console trả phí.
 
 ## Evidence on Hand
 

@@ -13,9 +13,19 @@ Cần Docker với Compose v2, Flutter SDK và Android SDK. Sao chép `.env.exam
 | Biến | Giá trị dùng cho demo |
 | --- | --- |
 | `POSTGRES_PASSWORD` | Chuỗi ngẫu nhiên gồm chữ và số, dùng trong URL kết nối PostgreSQL. |
-| `JWT_SECRET` | Bí mật ngẫu nhiên ít nhất 32 byte. |
 | `DEMO_PASSWORD` | Mật khẩu chung cho ba tài khoản thử nghiệm `teacher`, `student1`, `student2`. |
 | `DEMO_HOST` | IP LAN của máy chạy Compose nếu dùng Android thật, hoặc `10.0.2.2` với Android Emulator. |
+| `JWT_PRIVATE_KEY` / `JWT_PUBLIC_KEY` | Cặp khóa bất đối xứng Ed25519 (base64 PEM) dùng ký/xác minh JWT (`EdDSA`). Sinh nhanh bằng `python -m backend.keygen`. |
+| `DEVICE_HMAC_SECRET` / `AUDIT_HMAC_SECRET` | Hai bí mật ngẫu nhiên độc lập (>= 32 byte) tách biệt với khóa JWT, dùng cho HMAC `device_key` và chuỗi băm `audit_logs`. |
+| `POSTGRES_APP_PASSWORD` | Mật khẩu riêng cho role ít đặc quyền `quiz_app` (chỉ có quyền `SELECT`/`INSERT` trên `audit_logs`). Sinh cùng lúc bằng `python -m backend.keygen`. |
+| `REQUIRE_ANTI_REPLAY` | Mặc định `1` để bắt buộc `X-Request-Timestamp` + `X-Request-Nonce` chống replay trên các thao tác nhạy cảm. |
+| `PLAY_INTEGRITY_MODE` | Tùy chọn (`disabled` mặc định cho demo, `mock` để kiểm thử, hoặc `google` khi kết nối Play Console). |
+
+Tạo nhanh toàn bộ bộ khóa tách biệt vào `.env`:
+
+```powershell
+python -m backend.keygen
+```
 
 ```powershell
 docker compose config --quiet
@@ -44,6 +54,14 @@ flutter run "--dart-define=API_BASE_URL=https://${demoHost}:8443" "--dart-define
 ```
 
 Để tạo APK cho cùng môi trường demo, dùng `flutter build apk --debug` với hai tham số `--dart-define` như trên. Tệp build nằm tại `mobile/build/app/outputs/flutter-apk/app-debug.apk`.
+
+Để tạo bản Release APK có R8 obfuscation và SHA-256 certificate pinning (tùy chọn ký bằng Release Keystore riêng qua `mobile/android/key.properties` không commit vào Git; nếu chưa có `key.properties`, Gradle tự fallback sang debug signing để thành viên khác vẫn build được):
+
+```powershell
+python -m backend.cert_pin "${demoHost}:8443" ./demo-root.crt
+Set-Location mobile
+flutter build apk --release "--dart-define=API_BASE_URL=https://${demoHost}:8443" "--dart-define=DEV_CA_PEM_BASE64=$ca64" "--dart-define=API_CERT_PIN_SHA256=<SPKI_PIN>"
+```
 
 Để dừng các dịch vụ demo và giữ dữ liệu đã tạo, dùng `docker compose down`.
 
@@ -78,6 +96,13 @@ Với một môi trường demo cô lập đã khởi động, cấu hình các 
 
 ```powershell
 python -m unittest discover -s tests -p 'test_*.py' -v
+python tests/demo_security_scenarios.py
+```
+
+Để dọn dữ liệu quá hạn theo chính sách GDPR (14 ngày cho sự kiện chống gian lận, 30 ngày cho phiên đã đóng):
+
+```powershell
+docker compose exec api python -m backend.retention
 ```
 
 Đối chiếu yêu cầu và bằng chứng thử nghiệm với [kế hoạch MVP](docs/plans/active/mvp-thi-trac-nghiem.md). Các ca bảo vệ màn hình và rời app cần kiểm tra thêm trên thiết bị Android thật. Sử dụng APK demo và tài khoản giả lập khi thu bằng chứng.

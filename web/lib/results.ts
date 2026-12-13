@@ -1,12 +1,12 @@
 export type Exam = { id: string; title: string; duration_seconds: number };
 export type Warning = { rule: string; reason: string; observed: number | string; threshold: string };
 export type Attempt = {
-  session_id: string; student_id: string; status: "active" | "submitted" | "expired";
+  session_id: string; student_id: string; status: "active" | "submitted" | "expired" | "revoked";
   score: number | null; total_questions: number; started_at: string; deadline_at: string;
-  closed_at: string | null; anomaly_score: number; warnings: Warning[];
+  closed_at: string | null; revoke_reason?: string | null; anomaly_score: number; warnings: Warning[];
 };
 export type ResultFilter = "all" | "flagged" | "normal";
-export const statusLabel = { active: "Đang thi", submitted: "Đã nộp", expired: "Hết giờ" };
+export const statusLabel = { active: "Đang thi", submitted: "Đã nộp", expired: "Hết giờ", revoked: "Đã thu hồi" };
 export const ruleLabels = {
   R01: "Trả lời quá nhanh", R02: "Đổi đáp án nhiều", R03: "Rời ứng dụng", R04: "Dấu hiệu root",
 };

@@ -1,8 +1,8 @@
 "use client";
 
-import { AlertCircle, Download, RefreshCw } from "lucide-react";
+import { AlertCircle, Download, RefreshCw, ShieldOff } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { dashboardRequest, downloadFile } from "@/lib/client";
+import { dashboardRequest, downloadFile, postJson } from "@/lib/client";
 import { buildResultsCsv, filterResults, formatTime, ruleLabels, scoreLabel, statusLabel,
   type Attempt, type Exam, type ResultFilter } from "@/lib/results";
 
@@ -162,20 +162,71 @@ function ExamResults({ examId, exams, onExamChange }: {
             </table>
           </div>}
         </section>
-        {selected && <ReviewDetails attempt={selected} />}
+        {selected && <ReviewDetails attempt={selected} onRevoked={() => void refresh()} />}
       </>}
     </div>
   );
 }
 
-function ReviewDetails({ attempt }: { attempt: Attempt }) {
+function ReviewDetails({ attempt, onRevoked }: { attempt: Attempt; onRevoked: () => void }) {
+  const [revoking, setRevoking] = useState(false);
+  const [reason, setReason] = useState("");
+  const [showRevoke, setShowRevoke] = useState(false);
+  const [revokeError, setRevokeError] = useState("");
+
+  async function submitRevoke() {
+    if (reason.trim().length < 3) {
+      setRevokeError("Hãy nhập lý do thu hồi ít nhất 3 ký tự.");
+      return;
+    }
+    setRevoking(true);
+    setRevokeError("");
+    try {
+      await dashboardRequest(
+        `sessions/${encodeURIComponent(attempt.session_id)}/revoke`,
+        postJson({ reason: reason.trim() }),
+      );
+      setReason("");
+      setShowRevoke(false);
+      onRevoked();
+    } catch (err) {
+      setRevokeError(err instanceof Error ? err.message : "Không thể thu hồi phiên thi.");
+    } finally {
+      setRevoking(false);
+    }
+  }
+
   return (
     <section className="panel review-panel" id="review-detail" aria-labelledby="review-heading">
       <header className="panel-heading">
         <div><h2 id="review-heading">Chi tiết rà soát phiên <span className="brand-text">{attempt.student_id}</span></h2>
-          <p>Mã phiên: {attempt.session_id}</p></div>
-        <span className={`pill ${attempt.anomaly_score ? "review" : ""}`}>Điểm bất thường: {attempt.anomaly_score} / 4</span>
+          <p>Mã phiên: {attempt.session_id}{attempt.revoke_reason ? ` · Lý do thu hồi: ${attempt.revoke_reason}` : ""}</p></div>
+        <div className="filter-actions">
+          <span className={`pill ${attempt.anomaly_score ? "review" : ""}`}>Điểm bất thường: {attempt.anomaly_score} / 4</span>
+          {attempt.status === "active" && !showRevoke && (
+            <button type="button" className="button secondary" onClick={() => { setShowRevoke(true); setRevokeError(""); }}>
+              <ShieldOff size={15} aria-hidden /> Thu hồi phiên
+            </button>
+          )}
+        </div>
       </header>
+      {attempt.status === "active" && showRevoke && (
+        <div className="form-panel" style={{ borderBottom: "1px solid var(--outline)" }}>
+          <div className="filter-bar" style={{ padding: 0 }}>
+            <label style={{ gridColumn: "1 / span 2" }}>Lý do thu hồi phiên khẩn cấp
+              <input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300}
+                placeholder="VD: Phát hiện vi phạm quy chế hoặc sự cố thiết bị" disabled={revoking} />
+            </label>
+            <div className="filter-actions">
+              <button type="button" className="button secondary" disabled={revoking} onClick={() => setShowRevoke(false)}>Hủy</button>
+              <button type="button" className="button primary" disabled={revoking} onClick={() => void submitRevoke()}>
+                {revoking ? "Đang thu hồi…" : "Xác nhận thu hồi"}
+              </button>
+            </div>
+          </div>
+          {revokeError && <p className="notice error" role="alert" style={{ marginTop: 10 }}>{revokeError}</p>}
+        </div>
+      )}
       <div className="rule-grid">
         {Object.entries(ruleLabels).map(([code, title]) => {
           const warning = attempt.warnings.find((item) => item.rule === code);

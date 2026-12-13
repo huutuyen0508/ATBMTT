@@ -1,7 +1,11 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:uuid/uuid.dart';
+
+import 'pinning.dart';
 
 typedef Json = Map<String, dynamic>;
 
@@ -17,8 +21,20 @@ class ApiError implements Exception {
 
 class ExamApi {
   String? token;
+  String? refreshToken;
+  Future<void> Function(String accessToken, String? refreshToken)?
+  onTokensUpdated;
+  Future<void> Function()? onTokensCleared;
+
   final _client = HttpClient(context: _context());
+  final List<String> _pins;
+  Future<bool>? _refreshInFlight;
+
   static const _url = String.fromEnvironment('API_BASE_URL');
+  static const _rawPins = String.fromEnvironment('API_CERT_PINS');
+
+  ExamApi({List<String>? certPins})
+    : _pins = certPins ?? CertificatePinning.parsePins(_rawPins);
 
   static SecurityContext? _context() {
     const ca = String.fromEnvironment('DEV_CA_PEM_BASE64');
@@ -27,7 +43,19 @@ class ExamApi {
       ..setTrustedCertificatesBytes(base64Decode(ca));
   }
 
-  Future<Json> request(String method, String path, [Json? data]) async {
+  static bool _isSensitivePath(String method, String path) =>
+      method == 'POST' &&
+      (path == '/auth/logout' ||
+          path == '/auth/change-password' ||
+          path.endsWith('/sessions') ||
+          path.endsWith('/submit'));
+
+  Future<Json> _sendRaw(
+    String method,
+    String path,
+    Json? data, {
+    required bool attachBearer,
+  }) async {
     final base = Uri.tryParse(_url);
     if (base == null || base.scheme != 'https' || base.host.isEmpty) {
       throw const ApiError(
@@ -42,14 +70,29 @@ class ExamApi {
         .timeout(const Duration(seconds: 7));
     request.followRedirects = false;
     request.headers.set(HttpHeaders.acceptHeader, 'application/json');
-    if (token case final value?) {
-      request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $value');
+    if (attachBearer && token != null) {
+      request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
+    }
+    if (_isSensitivePath(method, path)) {
+      request.headers.set('X-Request-Nonce', const Uuid().v4());
+      request.headers.set(
+        'X-Request-Timestamp',
+        DateTime.now().toUtc().toIso8601String(),
+      );
     }
     if (data != null) {
       request.headers.contentType = ContentType.json;
       request.write(jsonEncode(data));
     }
     final response = await request.close().timeout(const Duration(seconds: 7));
+    if (!CertificatePinning.matches(response.certificate?.der, _pins)) {
+      await response.drain<void>().catchError((_) {});
+      throw const ApiError(
+        0,
+        'pin_mismatch',
+        'Chứng chỉ máy chủ không khớp với khóa bảo mật đã ghim.',
+      );
+    }
     final body = await utf8.decoder
         .bind(response)
         .join()
@@ -67,6 +110,71 @@ class ExamApi {
       );
     }
     return json;
+  }
+
+  /// Single-flight refresh lock prevents concurrent 401s from triggering server reuse detection.
+  Future<bool> _refreshOnce() {
+    final existing = _refreshInFlight;
+    if (existing != null) return existing;
+    final run = _performRefresh();
+    _refreshInFlight = run;
+    return run.whenComplete(() {
+      if (identical(_refreshInFlight, run)) _refreshInFlight = null;
+    });
+  }
+
+  Future<bool> _performRefresh() async {
+    final currentRefresh = refreshToken;
+    if (currentRefresh == null || currentRefresh.isEmpty) return false;
+    try {
+      final response = await _sendRaw(
+        'POST',
+        '/auth/refresh',
+        {'refresh_token': currentRefresh},
+        attachBearer: false,
+      );
+      final nextAccess = response['access_token'] as String?;
+      final nextRefresh = response['refresh_token'] as String?;
+      if (nextAccess == null || nextAccess.isEmpty) return false;
+      token = nextAccess;
+      if (nextRefresh != null && nextRefresh.isNotEmpty) {
+        refreshToken = nextRefresh;
+      }
+      await onTokensUpdated?.call(nextAccess, refreshToken);
+      return true;
+    } on ApiError catch (failure) {
+      if (failure.status == 401) {
+        token = null;
+        refreshToken = null;
+        await onTokensCleared?.call();
+      }
+      return false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<Json> request(String method, String path, [Json? data]) async {
+    final canRefresh =
+        path != '/auth/login' &&
+        path != '/auth/refresh' &&
+        path != '/auth/logout';
+    try {
+      return await _sendRaw(
+        method,
+        path,
+        data,
+        attachBearer: path != '/auth/login' && path != '/auth/refresh',
+      );
+    } on ApiError catch (failure) {
+      if (failure.status == 401 && canRefresh && refreshToken != null) {
+        final refreshed = await _refreshOnce();
+        if (refreshed) {
+          return _sendRaw(method, path, data, attachBearer: true);
+        }
+      }
+      rethrow;
+    }
   }
 
   void close() => _client.close(force: true);

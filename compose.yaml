@@ -1,15 +1,41 @@
 services:
   db:
-    image: postgres:17-alpine
+    build:
+      context: .
+      dockerfile_inline: |
+        FROM postgres:17-alpine
+        RUN apk add --no-cache openssl
     environment:
       POSTGRES_USER: quiz
       POSTGRES_DB: quiz
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    command:
+      - sh
+      - -c
+      - |
+        mkdir -p /var/lib/postgresql/tls
+        if [ ! -f /var/lib/postgresql/tls/server.key ]; then
+          openssl req -new -x509 -days 365 -nodes -newkey rsa:2048 \
+            -subj "/CN=db" \
+            -out /var/lib/postgresql/tls/server.crt \
+            -keyout /var/lib/postgresql/tls/server.key
+          chmod 600 /var/lib/postgresql/tls/server.key
+          chown -R postgres:postgres /var/lib/postgresql/tls
+        fi
+        exec docker-entrypoint.sh postgres \
+          -c ssl=on \
+          -c ssl_cert_file=/var/lib/postgresql/tls/server.crt \
+          -c ssl_key_file=/var/lib/postgresql/tls/server.key
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U quiz -d quiz"]
       interval: 2s
       timeout: 3s
       retries: 20
+    mem_limit: 512m
+    cpus: "1.0"
+    pids_limit: 128
+    networks:
+      - db-internal
     volumes:
       - postgres-data:/var/lib/postgresql/data
 
@@ -20,24 +46,52 @@ services:
         FROM python:3.12-slim
         WORKDIR /app
         COPY backend/requirements.txt /tmp/requirements.txt
-        RUN pip install --no-cache-dir -r /tmp/requirements.txt
-        COPY backend backend
+        RUN pip install --no-cache-dir -r /tmp/requirements.txt \
+            && useradd --create-home --uid 10001 --shell /usr/sbin/nologin appuser
+        COPY --chown=appuser:appuser backend backend
+        USER appuser
     environment:
-      DATABASE_URL: postgresql://quiz:${POSTGRES_PASSWORD}@db:5432/quiz
-      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      DATABASE_URL: postgresql://quiz:${POSTGRES_PASSWORD}@db:5432/quiz?sslmode=require
+      APP_DATABASE_URL: postgresql://quiz_app:${POSTGRES_APP_PASSWORD:?Run python -m backend.keygen and set POSTGRES_APP_PASSWORD in .env}@db:5432/quiz?sslmode=require
+      POSTGRES_APP_PASSWORD: ${POSTGRES_APP_PASSWORD:?Set POSTGRES_APP_PASSWORD in .env}
+      JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY:?Run python -m backend.keygen and set JWT_PRIVATE_KEY in .env}
+      JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY:?Run python -m backend.keygen and set JWT_PUBLIC_KEY in .env}
+      DEVICE_HMAC_SECRET: ${DEVICE_HMAC_SECRET:?Set DEVICE_HMAC_SECRET in .env}
+      AUDIT_HMAC_SECRET: ${AUDIT_HMAC_SECRET:?Set AUDIT_HMAC_SECRET in .env}
+      STRICT_KEY_SEPARATION: "1"
+      REQUIRE_ANTI_REPLAY: ${REQUIRE_ANTI_REPLAY:-1}
       DEMO_PASSWORD: ${DEMO_PASSWORD:?Set DEMO_PASSWORD in .env}
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-172.16.0.0/12,10.0.0.0/8,192.168.0.0/16}
+      PLAY_INTEGRITY_MODE: ${PLAY_INTEGRITY_MODE:-disabled}
+      ENABLE_API_DOCS: ${ENABLE_API_DOCS:-0}
+    read_only: true
+    tmpfs:
+      - /tmp
+    mem_limit: 512m
+    cpus: "1.0"
+    pids_limit: 128
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     depends_on:
       db:
         condition: service_healthy
-    command: ["sh", "-c", "python -m backend.seed && exec python -m uvicorn backend.main:app --host 0.0.0.0"]
+    networks:
+      - db-internal
+      - edge
+    command: ["sh", "-c", "python -m backend.seed && unset DATABASE_URL POSTGRES_APP_PASSWORD && exec python -m uvicorn backend.main:app --host 0.0.0.0"]
 
   gateway:
     image: caddy:2-alpine
     environment:
-      DEMO_HOST: ${DEMO_HOST:-localhost}
+      DEMO_HOST: ${DEMO_HOST:-127.0.0.1}
     ports:
       - "8443:443"
       - "127.0.0.1:8501:8501"
+    mem_limit: 256m
+    cpus: "0.5"
+    pids_limit: 128
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - tls-data:/data
@@ -49,6 +103,8 @@ services:
       retries: 15
     depends_on:
       - api
+    networks:
+      - edge
 
   web:
     build:
@@ -56,11 +112,24 @@ services:
     environment:
       API_BASE_URL: https://gateway/api/v1
       NODE_EXTRA_CA_CERTS: /trust/root.crt
+      JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY:?Set JWT_PUBLIC_KEY in .env}
+    read_only: true
+    tmpfs:
+      - /tmp
+    mem_limit: 512m
+    cpus: "1.0"
+    pids_limit: 128
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     volumes:
       - tls-trust:/trust:ro
     depends_on:
       gateway:
         condition: service_healthy
+    networks:
+      - edge
 
   dashboard:
     profiles: ["legacy-dashboard"]
@@ -83,6 +152,13 @@ services:
     depends_on:
       gateway:
         condition: service_healthy
+    networks:
+      - edge
+
+networks:
+  edge:
+  db-internal:
+    internal: true
 
 volumes:
   postgres-data:

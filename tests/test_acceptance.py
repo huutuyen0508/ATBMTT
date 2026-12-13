@@ -5,6 +5,7 @@ import os
 import ssl
 import unittest
 from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime
 from threading import Barrier
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
@@ -23,8 +24,17 @@ class ExamAcceptanceTest(unittest.TestCase):
         cls.tls = ssl.create_default_context(cafile=os.environ.get("API_CA_FILE"))
         cls.password = os.environ["DEMO_PASSWORD"]
 
-    def call(self, method, path, *, token=None, data=None, status=200):
+    def call(self, method, path, *, token=None, data=None, status=200, extra_headers=None, replay=True):
         headers = {"Accept": "application/json"}
+        if replay and method in ("POST", "DELETE", "PATCH") and (
+            path in ("/auth/logout", "/auth/change-password", "/exams", "/students", "/privacy/retention/run")
+            or path.endswith(("/sessions", "/submit", "/revoke", "/status"))
+            or path.startswith("/privacy/students/")
+        ):
+            headers["X-Request-Nonce"] = str(uuid4())
+            headers["X-Request-Timestamp"] = datetime.now(UTC).isoformat()
+        if extra_headers:
+            headers.update(extra_headers)
         if token:
             headers["Authorization"] = f"Bearer {token}"
         if data is not None:
@@ -40,17 +50,39 @@ class ExamAcceptanceTest(unittest.TestCase):
             self.assertEqual(response.code, status, body)
             return body
 
-    def login(self, username):
+    def login_pair(self, username):
         return self.call("POST", "/auth/login", data={
             "username": username, "password": self.password,
-        })["access_token"]
+        })
+
+    def login(self, username):
+        return self.login_pair(username)["access_token"]
+
+    def _create_isolated_exam(self, teacher, *, max_attempts=1, question_count=3):
+        exam_id = f"acc-{uuid4().hex[:8]}"
+        questions = [
+            {
+                "text": f"Câu hỏi kiểm thử {i}",
+                "choices": [f"Đúng {i}", f"Sai A {i}", f"Sai B {i}", f"Sai C {i}"],
+                "correct_index": 0,
+            }
+            for i in range(1, question_count + 1)
+        ]
+        created = self.call("POST", "/exams", token=teacher, status=201, data={
+            "id": exam_id,
+            "title": f"Đề kiểm thử {exam_id}",
+            "duration_seconds": 300,
+            "max_attempts": max_attempts,
+            "questions": questions,
+        })
+        return created["id"]
 
     def test_exam_roles_repeat_operations_and_warning(self):
         first, second, teacher = (self.login(user) for user in ("student1", "student2", "teacher"))
-        exam = self.call("GET", "/exams", token=first)["exams"][0]
-        exam_path = f"/exams/{exam['id']}"
+        exam_id = self._create_isolated_exam(teacher, max_attempts=1, question_count=20)
+        exam_path = f"/exams/{exam_id}"
         device = uuid4().hex
-        start = {"device_id": device, "privacy_notice_version": exam["privacy_notice_version"]}
+        start = {"device_id": device, "privacy_notice_version": "v1"}
         barrier = Barrier(2)
 
         def open_on_same_device():
@@ -63,7 +95,18 @@ class ExamAcceptanceTest(unittest.TestCase):
         self.assertEqual(session["id"], resumed["id"])
         self.assertEqual(session["questions"], resumed["questions"])
         self.assertEqual(session["deadline_at"], resumed["deadline_at"])
-        self.call("POST", exam_path + "/sessions", token=second, data=start, status=409)
+
+        # Same account on another device is blocked with 409 active_account_session.
+        acc_conflict = self.call(
+            "POST", exam_path + "/sessions", token=first,
+            data={**start, "device_id": uuid4().hex}, status=409,
+        )
+        self.assertEqual(acc_conflict["error"]["code"], "active_account_session")
+
+        # Different student on same device is blocked with 409 active_device_session.
+        dev_conflict = self.call("POST", exam_path + "/sessions", token=second, data=start, status=409)
+        self.assertEqual(dev_conflict["error"]["code"], "active_device_session")
+
         variant = self.call("POST", exam_path + "/sessions", token=second,
                             data={**start, "device_id": uuid4().hex})
         self.assertNotEqual(session["questions"], variant["questions"])
@@ -74,7 +117,7 @@ class ExamAcceptanceTest(unittest.TestCase):
         self.call("GET", path, token=second, status=404)
         self.call("GET", exam_path + "/results", token=first, status=403)
         self.call("GET", exam_path + "/results", status=401)
-        correct_text = "Bảo vệ dữ liệu truyền giữa máy khách và máy chủ"
+        correct_text = "Đúng 1"
         (question, correct_choice), = [
             (question, choice)
             for question in session["questions"]
@@ -111,15 +154,20 @@ class ExamAcceptanceTest(unittest.TestCase):
         self.assertEqual(self.call("POST", events, token=first, data=first_event), receipt)
         self.call("POST", events, token=first, data={**first_event, "event_id": str(uuid4())}, status=409)
         self.call("PUT", answer_path, token=first, data={**answer, "mutation_id": str(uuid4())}, status=409)
+
+        # Retaking an exam with max_attempts=1 is blocked with 409 attempt_limit_reached.
+        retake = self.call("POST", exam_path + "/sessions", token=first, data=start, status=409)
+        self.assertEqual(retake["error"]["code"], "attempt_limit_reached")
+
         blank = self.call("POST", f"/sessions/{variant['id']}/submit", token=second)
         self.assertEqual((blank["status"], blank["score"], blank["total_questions"]), ("submitted", 0, 20))
 
     def test_r01_r02_and_r04_warning_boundaries(self):
         student, teacher = (self.login(user) for user in ("student2", "teacher"))
-        exam = self.call("GET", "/exams", token=student)["exams"][0]
-        exam_path = f"/exams/{exam['id']}"
+        exam_id = self._create_isolated_exam(teacher, max_attempts=1, question_count=5)
+        exam_path = f"/exams/{exam_id}"
         session = self.call("POST", exam_path + "/sessions", token=student, data={
-            "device_id": uuid4().hex, "privacy_notice_version": exam["privacy_notice_version"],
+            "device_id": uuid4().hex, "privacy_notice_version": "v1",
         })
         path = f"/sessions/{session['id']}"
         question = session["questions"][0]
@@ -171,16 +219,31 @@ class ExamAcceptanceTest(unittest.TestCase):
         self.call("GET", "/students", token=student, status=403)
 
         exam_id = f"custom-{uuid4().hex[:8]}"
-        created = self.call("POST", "/exams", token=teacher, status=201, data={
+        nonce_headers = {
+            "X-Request-Nonce": str(uuid4()),
+            "X-Request-Timestamp": datetime.now(UTC).isoformat(),
+        }
+        created = self.call("POST", "/exams", token=teacher, status=201, extra_headers=nonce_headers, data={
             "id": exam_id,
             "title": "Đề tạo từ API",
             "duration_seconds": 300,
+            "max_attempts": 1,
             "questions": [
                 {"text": "1 + 1 = ?", "choices": ["2", "3", "4"], "correct_index": 0},
             ],
         })
         self.assertEqual(created["id"], exam_id)
         self.assertIn("student1", created["assigned_students"])
+
+        # Reusing the exact same anti-replay nonce is rejected with 409 replay_detected.
+        replayed = self.call("POST", "/exams", token=teacher, status=409, extra_headers=nonce_headers, data={
+            "id": f"other-{uuid4().hex[:8]}",
+            "title": "Phát lại nonce",
+            "duration_seconds": 300,
+            "questions": [{"text": "Q", "choices": ["A", "B"], "correct_index": 0}],
+        })
+        self.assertEqual(replayed["error"]["code"], "replay_detected")
+
         # Duplicate exam ID is rejected with 409 exam_exists.
         dup = self.call("POST", "/exams", token=teacher, status=409, data={
             "id": exam_id,
@@ -201,7 +264,31 @@ class ExamAcceptanceTest(unittest.TestCase):
         done = self.call("POST", f"/sessions/{session['id']}/submit", token=student)
         self.assertEqual((done["score"], done["total_questions"]), (1, 1))
 
-    def test_login_rate_limiting_blocks_after_10_failures(self):
+    def test_refresh_rotation_logout_audit_chain_and_rate_limiting(self):
+        teacher_pair = self.login_pair("teacher")
+        teacher_token = teacher_pair["access_token"]
+
+        # Refresh token rotation + Reuse Detection.
+        s1_pair = self.login_pair("student1")
+        rotated = self.call("POST", "/auth/refresh", data={"refresh_token": s1_pair["refresh_token"]})
+        self.assertNotEqual(rotated["refresh_token"], s1_pair["refresh_token"])
+        self.call("GET", "/exams", token=rotated["access_token"], status=200)
+        # Replaying old refresh token revokes the entire family.
+        self.call("POST", "/auth/refresh", data={"refresh_token": s1_pair["refresh_token"]}, status=401)
+        self.call("POST", "/auth/refresh", data={"refresh_token": rotated["refresh_token"]}, status=401)
+        self.call("GET", "/exams", token=rotated["access_token"], status=401)
+
+        # Logout revokes access token immediately.
+        s2_pair = self.login_pair("student2")
+        self.call("POST", "/auth/logout", token=s2_pair["access_token"], data={"refresh_token": s2_pair["refresh_token"]})
+        self.call("GET", "/exams", token=s2_pair["access_token"], status=401)
+
+        # Audit log hash chain verifies intact.
+        verify = self.call("GET", "/audit-logs/verify", token=teacher_token)
+        self.assertTrue(verify["valid"])
+        self.assertGreater(verify["checked_entries"], 0)
+
+        # Rate limiting blocks after 10 failed logins.
         fake_user = f"ratelimit-{uuid4().hex[:8]}"
         for _ in range(10):
             err = self.call("POST", "/auth/login", status=401, data={

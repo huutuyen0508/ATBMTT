@@ -25,6 +25,7 @@ test("routes a teacher through TLS-backed login, result filtering, CSV export an
   const cookies = await page.context().cookies();
   expect(cookies).toEqual(expect.arrayContaining([
     expect.objectContaining({ name: "__Host-atbmtt-teacher", httpOnly: true, secure: true, sameSite: "Lax" }),
+    expect.objectContaining({ name: "__Host-atbmtt-refresh", httpOnly: true, secure: true, sameSite: "Lax" }),
   ]));
   await expect(page.getByRole("row", { name: /student1/ })).toContainText("0/2");
   await expect(page.getByRole("row", { name: /student2/ })).toContainText("Đang thi");
@@ -67,8 +68,11 @@ test("keeps the exam form blocked after a roster failure and sends the explicit 
   await capture(page, "create");
   const submit = page.waitForRequest((request) =>
     request.url().endsWith("/api/dashboard/exams") && request.method() === "POST");
+  await page.getByLabel("Số lượt thi tối đa").fill("2");
   await page.getByRole("button", { name: "Tạo đề thi", exact: true }).click();
-  expect((await submit).postDataJSON().student_ids).toEqual(["student1"]);
+  const body = (await submit).postDataJSON();
+  expect(body.student_ids).toEqual(["student1"]);
+  expect(body.max_attempts).toBe(2);
   await expect(page.getByRole("status")).toContainText("2 câu · 1 thí sinh");
 });
 
@@ -77,4 +81,24 @@ test("rejects a cross-origin write before contacting the upstream", async ({ req
     headers: { Origin: "https://example.org" }, data: { username: "teacher", password: "test-password" },
   });
   expect(response.status()).toBe(403);
+});
+
+test("displays audit hash-chain verification, analytics, GDPR retention, and emergency session revocation", async ({ page }) => {
+  await page.goto("/login");
+  await login(page, "teacher");
+  await expect(page).toHaveURL(/\/results$/);
+
+  await page.getByRole("link", { name: "Bảo mật & Quyền riêng tư" }).click();
+  await expect(page).toHaveURL(/\/security$/);
+  await expect(page.getByText("HMAC-SHA256 hợp lệ")).toBeVisible();
+  await expect(page.getByText("auth.login_succeeded")).toBeVisible();
+  await page.getByRole("button", { name: "Chạy dọn dữ liệu quá hạn ngay" }).click();
+  await expect(page.getByRole("status")).toContainText("2 sự kiện (>14 ngày), 1 phiên (>30 ngày)");
+
+  await page.getByRole("link", { name: "Kết quả & Cảnh báo" }).click();
+  await page.getByRole("button", { name: /Chi tiết phiên s2/ }).click();
+  await page.getByRole("button", { name: "Thu hồi phiên" }).click();
+  await page.getByLabel("Lý do thu hồi phiên khẩn cấp").fill("Vi phạm quy chế phòng thi");
+  await page.getByRole("button", { name: "Xác nhận thu hồi" }).click();
+  await expect(page.getByRole("row", { name: /student2/ })).toContainText("Đã thu hồi");
 });

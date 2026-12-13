@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -69,6 +70,7 @@ class _ExamScreenState extends State<ExamScreen> with WidgetsBindingObserver {
   bool get active => attempt != null && result == null;
   String get sessionPath =>
       '/sessions/${Uri.encodeComponent(attempt!['id'] as String)}';
+  String get _queueStorageKey => 'queue_${attempt!['id']}';
   List<Json> get questions => (attempt!['questions'] as List).cast<Json>();
 
   Set<String> get answeredQuestionIds => {
@@ -79,6 +81,16 @@ class _ExamScreenState extends State<ExamScreen> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    api.onTokensUpdated = (access, refresh) async {
+      await storage.write(key: 'token', value: access);
+      if (refresh != null) {
+        await storage.write(key: 'refresh_token', value: refresh);
+      }
+    };
+    api.onTokensCleared = () async {
+      await storage.delete(key: 'token');
+      await storage.delete(key: 'refresh_token');
+    };
     WidgetsBinding.instance.addObserver(this);
     ticker = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted || !active) return;
@@ -93,14 +105,57 @@ class _ExamScreenState extends State<ExamScreen> with WidgetsBindingObserver {
     unawaited(restoreLogin());
   }
 
+  Future<void> _persistQueue() async {
+    if (!active) return;
+    try {
+      await storage.write(
+        key: _queueStorageKey,
+        value: jsonEncode({
+          'pending': pending.toJsonList(),
+          'events': events,
+        }),
+      );
+    } catch (_) {
+      // Best-effort encrypted local persistence; in-memory queue remains active.
+    }
+  }
+
+  Future<void> _restoreQueue(String sessionId) async {
+    try {
+      final raw = await storage.read(key: 'queue_$sessionId');
+      if (raw == null || raw.isEmpty) return;
+      final parsed = jsonDecode(raw);
+      if (parsed is! Map<String, dynamic>) return;
+      if (parsed['pending'] case final List<dynamic> storedPending) {
+        pending.restoreFromJson(storedPending);
+      }
+      if (parsed['events'] case final List<dynamic> storedEvents) {
+        events
+          ..clear()
+          ..addAll(storedEvents.whereType<Map>().map(Json.from));
+      }
+    } catch (_) {
+      // Ignore corrupt local queue payloads.
+    }
+  }
+
+  Future<void> _clearPersistedQueue(String sessionId) async {
+    try {
+      await storage.delete(key: 'queue_$sessionId');
+    } catch (_) {}
+  }
+
   Future<void> restoreLogin() async {
     try {
       api.token = await storage.read(key: 'token');
-      if (api.token != null) await loadExams();
+      api.refreshToken = await storage.read(key: 'refresh_token');
+      if (api.token != null || api.refreshToken != null) await loadExams();
     } on ApiError catch (failure) {
       if (failure.status == 401) {
         await storage.delete(key: 'token');
+        await storage.delete(key: 'refresh_token');
         api.token = null;
+        api.refreshToken = null;
       } else {
         error = failure.message;
       }
@@ -129,15 +184,35 @@ class _ExamScreenState extends State<ExamScreen> with WidgetsBindingObserver {
     } else if (state == AppLifecycleState.paused && active && !backgrounded) {
       backgrounded = true;
       events.add({'event_id': const Uuid().v4(), 'type': 'background'});
+      unawaited(_persistQueue());
       if (!busy) unawaited(sync());
     }
   }
 
   String _friendlyError(ApiError failure) {
+    if (failure.status == 429 && failure.code == 'quota_exceeded') {
+      return 'Phiên thi đã vượt quá giới hạn số lần gửi yêu cầu.';
+    }
     if (failure.status == 429 || failure.code == 'rate_limited') {
       return 'Đăng nhập sai quá nhiều lần. Vui lòng chờ một lát rồi thử lại.';
     }
-    return failure.message;
+    return switch (failure.code) {
+      'active_account_session' =>
+        'Tài khoản của bạn đang có phiên thi hoạt động trên thiết bị khác.',
+      'attempt_limit_reached' =>
+        'Bạn đã sử dụng hết số lượt làm bài cho phép của đề thi này.',
+      'integrity_failed' =>
+        'Thiết bị không đạt yêu cầu xác minh toàn vẹn để vào phòng thi.',
+      'pin_mismatch' =>
+        'Chứng chỉ máy chủ không khớp với khóa bảo mật đã ghim.',
+      'device_mismatch' =>
+        'Phiên đăng nhập này gắn với thiết bị khác. Vui lòng đăng nhập lại trên đúng thiết bị.',
+      'account_locked' =>
+        'Tài khoản đã bị khóa. Vui lòng liên hệ giảng viên.',
+      'replay_detected' =>
+        'Yêu cầu không hợp lệ hoặc lệch giờ thiết bị. Hãy thử lại.',
+      _ => failure.message,
+    };
   }
 
   Future<void> run(Future<void> Function() action) async {
@@ -151,7 +226,11 @@ class _ExamScreenState extends State<ExamScreen> with WidgetsBindingObserver {
     try {
       await action();
     } on ApiError catch (failure) {
-      error = _friendlyError(failure);
+      if (failure.status == 401 && api.token == null) {
+        error = 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.';
+      } else {
+        error = _friendlyError(failure);
+      }
     } catch (_) {
       error = 'Không thể kết nối hoặc xử lý yêu cầu. Vui lòng thử lại.';
     } finally {
@@ -168,26 +247,57 @@ class _ExamScreenState extends State<ExamScreen> with WidgetsBindingObserver {
 
   Future<void> login() => run(() async {
     api.token = null;
+    api.refreshToken = null;
+    String? deviceId;
+    try {
+      deviceId = await native.invokeMethod<String>('device');
+    } catch (_) {
+      deviceId = null;
+    }
     final response = await api.request('POST', '/auth/login', {
       'username': username.text.trim(),
       'password': password.text,
+      if (deviceId != null && deviceId.isNotEmpty) 'device_id': deviceId,
     });
     if (response['role'] != 'student') {
       throw const ApiError(403, 'forbidden', 'Ứng dụng dành cho thí sinh.');
     }
     api.token = response['access_token'] as String;
+    api.refreshToken = response['refresh_token'] as String?;
     await storage.write(key: 'token', value: api.token);
+    if (api.refreshToken != null) {
+      await storage.write(key: 'refresh_token', value: api.refreshToken);
+    }
     password.clear();
     if (active) {
-      if (remainingMs == 0) await closeAttempt();
+      if (remainingMs == 0) {
+        await closeAttempt();
+      } else {
+        unawaited(sync());
+      }
     } else {
       await loadExams();
     }
   });
 
   Future<void> logout() => run(() async {
+    if (api.token != null) {
+      try {
+        await api.request(
+          'POST',
+          '/auth/logout',
+          api.refreshToken != null
+              ? {'refresh_token': api.refreshToken}
+              : <String, dynamic>{},
+        );
+      } catch (_) {
+        // Proceed with local token cleanup even when offline.
+      }
+    }
     await storage.delete(key: 'token');
+    await storage.delete(key: 'refresh_token');
     api.token = null;
+    api.refreshToken = null;
     exams = null;
     detail = null;
   });
@@ -243,14 +353,17 @@ class _ExamScreenState extends State<ExamScreen> with WidgetsBindingObserver {
     if (questions.isNotEmpty) {
       questionTimers.start(questions.first['id'] as String);
     }
+    await _restoreQueue(attempt!['id'] as String);
     final signal = await native.invokeMethod<String>('rootSignal');
-    if (signal != null) {
+    if (signal != null &&
+        !events.any((e) => e['type'] == 'root' && e['signal'] == signal)) {
       events.add({
         'event_id': const Uuid().v4(),
         'type': 'root',
         'signal': signal,
       });
     }
+    await _persistQueue();
   });
 
   Future<void> sync() async {
@@ -277,10 +390,12 @@ class _ExamScreenState extends State<ExamScreen> with WidgetsBindingObserver {
         saved[answer.question] = answer.choice;
         pending.acknowledge(answer);
         inFlightAnswer = null;
+        await _persistQueue();
       }
       while (events.isNotEmpty && remainingMs > 0) {
         await api.request('POST', '$sessionPath/events', events.first);
         events.removeAt(0);
+        await _persistQueue();
       }
       error = null;
     } on ApiError catch (failure) {
@@ -290,6 +405,13 @@ class _ExamScreenState extends State<ExamScreen> with WidgetsBindingObserver {
         } catch (_) {
           error = 'Chờ kết nối để tải kết quả đã chốt.';
         }
+      } else if (failure.status == 401) {
+        await _persistQueue();
+        await storage.delete(key: 'token');
+        await storage.delete(key: 'refresh_token');
+        api.token = null;
+        api.refreshToken = null;
+        error = 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại để tiếp tục.';
       } else {
         error = _friendlyError(failure);
       }
@@ -310,6 +432,7 @@ class _ExamScreenState extends State<ExamScreen> with WidgetsBindingObserver {
             : questionTimers.elapsedMsFor(question),
       ),
     );
+    unawaited(_persistQueue());
     unawaited(sync());
   }
 
@@ -328,6 +451,7 @@ class _ExamScreenState extends State<ExamScreen> with WidgetsBindingObserver {
   }
 
   Future<void> closeAttempt() async {
+    final sessionId = attempt!['id'] as String;
     final response = await api.request('POST', '$sessionPath/submit');
     result = response;
     unsyncedAtClose = pending.values.isNotEmpty;
@@ -335,6 +459,7 @@ class _ExamScreenState extends State<ExamScreen> with WidgetsBindingObserver {
     pending.clear();
     inFlightAnswer = null;
     events.clear();
+    await _clearPersistedQueue(sessionId);
     await native.invokeMethod<void>('secure', false);
   }
 

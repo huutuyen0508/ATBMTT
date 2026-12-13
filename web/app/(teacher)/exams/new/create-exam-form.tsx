@@ -101,8 +101,12 @@ export default function CreateExamForm() {
     }
 
     const body: ExamInput = {
-      ...(id ? { id } : {}), title, duration_seconds: Number(values.get("minutes")) * 60,
-      questions: parsed.questions, student_ids: selected,
+      ...(id ? { id } : {}),
+      title,
+      duration_seconds: Number(values.get("minutes")) * 60,
+      max_attempts: Number(values.get("maxAttempts") ?? 1),
+      questions: parsed.questions,
+      student_ids: selected,
     };
     requestInFlight.current = true;
     setPending(true);
@@ -153,6 +157,9 @@ export default function CreateExamForm() {
             </label>
             <label>Thời lượng (phút)
               <input type="number" name="minutes" min={1} max={240} defaultValue={20} required />
+            </label>
+            <label>Số lượt thi tối đa
+              <input type="number" name="maxAttempts" min={1} max={10} defaultValue={1} required />
             </label>
           </div>
         </section>

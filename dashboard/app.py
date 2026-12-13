@@ -27,7 +27,7 @@ except ImportError:
         parse_questions_json,
     )
 
-STATUSES = {"active": "Đang thi", "submitted": "Đã nộp", "expired": "Hết giờ"}
+STATUSES = {"active": "Đang thi", "submitted": "Đã nộp", "expired": "Hết giờ", "revoked": "Đã thu hồi"}
 RULES_META = [
     ("R01", "Trả lời quá nhanh", "Lần chọn đầu < 2 giây"),
     ("R02", "Đổi đáp án nhiều", "Đổi > 5 lần đã lưu"),

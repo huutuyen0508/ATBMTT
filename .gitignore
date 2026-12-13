@@ -9,3 +9,8 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 demo-root.crt
+
+# Local build artifacts and agent logs
+mobile/android/build/
+.ai-log/
+

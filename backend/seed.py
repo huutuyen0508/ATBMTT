@@ -1,10 +1,11 @@
-"""Initialize a PostgreSQL database and populate the synthetic demo exam."""
+"""Initialize PostgreSQL schema, least-privilege runtime role, and demo seed data."""
 
 import os
 from pathlib import Path
 from uuid import uuid4
 
 import psycopg
+from psycopg import sql
 from psycopg.types.json import Jsonb
 
 from .auth import password_hash
@@ -32,6 +33,20 @@ QUESTIONS = [
     ("Nguyên tắc tối thiểu hóa dữ liệu yêu cầu gì?", "Chỉ thu thập dữ liệu cần thiết cho mục đích đã nêu", "Thu thập mọi dữ liệu", "Thu âm mặc định", "Giữ mọi dữ liệu vô thời hạn"),
 ]
 
+OPERATIONAL_TABLES = (
+    "accounts",
+    "exams",
+    "exam_access",
+    "sessions",
+    "answers",
+    "answer_receipts",
+    "events",
+    "refresh_tokens",
+    "revoked_tokens",
+    "login_attempts",
+    "request_nonces",
+)
+
 
 def demo_questions():
     questions = []
@@ -46,28 +61,85 @@ def demo_questions():
     return questions
 
 
-def seed(conn, password):
+def configure_least_privilege_role(
+    conn,
+    app_password: str,
+    *,
+    role_name: str = "quiz_app",
+    schema: str = "public",
+) -> None:
+    """Create/update least-privilege runtime DB role with append-only access to audit_logs."""
+    if not 12 <= len(app_password) <= 256:
+        raise ValueError("POSTGRES_APP_PASSWORD must have 12–256 characters")
+    role_ident = sql.Identifier(role_name)
+    schema_ident = sql.Identifier(schema)
+
+    exists = conn.execute("SELECT 1 FROM pg_roles WHERE rolname = %s", (role_name,)).fetchone()
+    if exists is None:
+        conn.execute(
+            sql.SQL(
+                "CREATE ROLE {} LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT PASSWORD {}"
+            ).format(role_ident, sql.Literal(app_password)),
+        )
+    else:
+        conn.execute(
+            sql.SQL("ALTER ROLE {} WITH LOGIN PASSWORD {}").format(role_ident, sql.Literal(app_password)),
+        )
+
+    conn.execute(sql.SQL("REVOKE ALL ON SCHEMA {} FROM {}").format(schema_ident, role_ident))
+    conn.execute(sql.SQL("REVOKE ALL ON ALL TABLES IN SCHEMA {} FROM {}").format(schema_ident, role_ident))
+    conn.execute(sql.SQL("REVOKE ALL ON ALL SEQUENCES IN SCHEMA {} FROM {}").format(schema_ident, role_ident))
+    conn.execute(sql.SQL("GRANT USAGE ON SCHEMA {} TO {}").format(schema_ident, role_ident))
+
+    for table in OPERATIONAL_TABLES:
+        conn.execute(
+            sql.SQL("GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE {}.{} TO {}").format(
+                schema_ident, sql.Identifier(table), role_ident,
+            ),
+        )
+
+    # Defense in depth: audit_logs is strictly append-only (SELECT + INSERT only; UPDATE/DELETE forbidden).
+    conn.execute(
+        sql.SQL("GRANT SELECT, INSERT ON TABLE {}.audit_logs TO {}").format(schema_ident, role_ident),
+    )
+    conn.execute(
+        sql.SQL("GRANT USAGE, SELECT ON SEQUENCE {}.audit_logs_id_seq TO {}").format(schema_ident, role_ident),
+    )
+    conn.execute(
+        sql.SQL("GRANT USAGE, SELECT ON SEQUENCE {}.login_attempts_id_seq TO {}").format(schema_ident, role_ident),
+    )
+
+
+def seed(conn, password, *, reset_passwords: bool = False):
     if not 8 <= len(password) <= 256:
         raise ValueError("DEMO_PASSWORD must have 8–256 characters")
     conn.execute(Path(__file__).with_name("schema.sql").read_text(encoding="utf-8"))
     conn.execute(
-        """INSERT INTO exams (id, title, duration_seconds, privacy_notice_version, questions)
-           VALUES ('demo', 'An toàn bảo mật môi trường thi', 1200, 'v1', %s)
+        """INSERT INTO exams (id, title, duration_seconds, max_attempts, privacy_notice_version, questions)
+           VALUES ('demo', 'An toàn bảo mật môi trường thi', 1200, 1, 'v1', %s)
            ON CONFLICT (id) DO NOTHING""",
         (Jsonb(demo_questions()),),
     )
+    upsert_sql = (
+        """INSERT INTO accounts (id, password_hash, role) VALUES (%s, %s, %s)
+           ON CONFLICT (id) DO UPDATE SET password_hash = EXCLUDED.password_hash"""
+        if reset_passwords
+        else """INSERT INTO accounts (id, password_hash, role) VALUES (%s, %s, %s)
+                ON CONFLICT (id) DO NOTHING"""
+    )
     for username, role in (("student1", "student"), ("student2", "student"), ("teacher", "teacher")):
-        conn.execute(
-            """INSERT INTO accounts (id, password_hash, role) VALUES (%s, %s, %s)
-               ON CONFLICT (id) DO UPDATE SET password_hash = EXCLUDED.password_hash""",
-            (username, password_hash(password), role),
-        )
+        conn.execute(upsert_sql, (username, password_hash(password), role))
         conn.execute(
             """INSERT INTO exam_access (exam_id, account_id) VALUES ('demo', %s)
-               ON CONFLICT DO NOTHING""", (username,),
+               ON CONFLICT DO NOTHING""",
+            (username,),
         )
 
 
 if __name__ == "__main__":
+    reset = os.environ.get("SEED_RESET_DEMO_PASSWORDS", "0").strip() == "1"
     with psycopg.connect(os.environ["DATABASE_URL"]) as database:
-        seed(database, os.environ["DEMO_PASSWORD"])
+        seed(database, os.environ["DEMO_PASSWORD"], reset_passwords=reset)
+        app_pw = os.environ.get("POSTGRES_APP_PASSWORD", "").strip()
+        if app_pw:
+            configure_least_privilege_role(database, app_pw)

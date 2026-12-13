@@ -154,7 +154,7 @@ tbody tr[data-selected="true"] { background: #f0f8fc; }
 .form-section-head > svg { color: var(--primary); }
 .form-section-head > :last-child:not(h2) { margin-left: auto; }
 .form-section-head .plain { min-height: 34px; padding-inline: 6px; }
-.metadata-grid { display: grid; grid-template-columns: minmax(120px, 1fr) minmax(200px, 2fr) minmax(120px, 1fr); gap: 12px; }
+.metadata-grid { display: grid; grid-template-columns: minmax(120px, 1fr) minmax(200px, 2fr) minmax(110px, 1fr) minmax(110px, 1fr); gap: 12px; }
 .creation-columns { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 16px; }
 .file-drop {
   display: flex; position: relative; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
