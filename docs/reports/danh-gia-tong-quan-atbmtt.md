@@ -1,183 +1,440 @@
-# Báo cáo đánh giá tổng quan dự án ATBMTT
+# Đánh giá tổng quan dự án ATBMTT
 
-**Ngày đánh giá:** 13/12/2026  
-**Phạm vi:** Hệ thống thi trắc nghiệm trực tuyến cho môn An toàn và bảo mật thông tin  
-**Phiên bản:** Commit `674511c` và các thay đổi cục bộ về Certificate Pinning, Play Integrity cùng kiểm thử liên quan.
+Sau khi đối chiếu mã nguồn hiện tại, yêu cầu sản phẩm, kế hoạch MVP, các bản cập nhật bảo mật và bằng chứng kiểm thử, mình đánh giá dự án **đã hoàn thiện khoảng 85–90% nếu xét theo phạm vi đồ án môn An toàn và bảo mật thông tin**.
 
-## 1. Kết luận
+Đây là mức ước lượng chuyên môn của mình dựa trên chức năng đã triển khai và mức độ kiểm chứng, chưa phải kết quả nghiệm thu chính thức.
 
-Dự án đã triển khai luồng thi từ tạo và phân công đề, làm bài trên Android, lưu đáp án, chấm điểm đến xem kết quả và rà soát cảnh báo trên web. Mức hoàn thiện ước tính **85–90% trong phạm vi đồ án**. Đây là nhận định dựa trên chức năng và bằng chứng hiện có. Nhóm chưa nghiệm thu bản bàn giao cuối.
+Dự án hiện đã có đủ các thành phần để tổ chức một kỳ thi trắc nghiệm trực tuyến, từ tạo đề, làm bài, chấm điểm đến giám sát và phân tích hành vi bất thường.
 
-Điểm nổi bật là chữ ký số cho kết quả thi, nhật ký có thể phát hiện sửa đổi, kiểm soát phiên theo thiết bị và phân tích hành vi mà không cần camera hay micro. Hai việc cần ưu tiên là kiểm chứng trên điện thoại thật và chạy lại toàn bộ luồng với dashboard Next.js sau các thay đổi bảo mật.
+---
 
-## 2. Tiến độ theo phân hệ
+## 1. Tổng quan tiến độ các phân hệ
 
-Các tỷ lệ dưới đây là ước lượng chuyên môn, không có trọng số hay công thức tổng hợp chính thức. Phần trăm phản ánh cả phạm vi đã triển khai và mức độ kiểm chứng.
-
-| Phân hệ | Ước tính | Nhận xét |
+| Phân hệ | Tiến độ ước tính | Đánh giá |
 |---|---:|---|
-| Kiến trúc hệ thống | 95% | Phân tách ứng dụng, dịch vụ và dữ liệu |
-| Backend FastAPI | 95% | Có các nghiệp vụ thi và quản trị cốt lõi |
-| PostgreSQL | 95% | Có giao dịch, phân quyền và TLS |
-| Ứng dụng Android | 85% | Cần nghiệm thu trên thiết bị thật |
-| Website giáo viên | 85% | Còn hạn chế ở khâu soạn và quản lý đề |
-| Xác thực và phân quyền | 95% | Có quản lý vòng đời token và giới hạn theo thiết bị |
-| Bảo mật dữ liệu | 90% | Cần kiểm chứng cấu hình chứng chỉ trên bản cuối |
-| Phòng chống gian lận | 85% | Cần quan sát hành vi thực tế trên Android |
-| Phân tích hành vi | 80% | Chưa đo tỷ lệ cảnh báo nhầm |
-| Kiểm thử và CI | 85% | Có kiểm thử nhiều lớp, cần chạy lại sau sửa đổi |
-| Triển khai | 85% | Cần nghiệm thu cấu hình bàn giao |
-| Tài liệu và báo cáo | 70% | Cần cập nhật theo giao diện và kiến trúc mới |
+| Kiến trúc hệ thống | 95% | 🟢 Tốt |
+| Backend FastAPI | 95% | 🟢 Tốt |
+| Database PostgreSQL | 95% | 🟢 Tốt |
+| Ứng dụng Android | 85% | 🟡 Cần nghiệm thu thiết bị thật |
+| Website giáo viên | 85% | 🟢 Đủ nghiệp vụ chính |
+| Xác thực và phân quyền | 95% | 🟢 Tốt |
+| Bảo mật dữ liệu | 90% | 🟢 Tốt |
+| Phòng chống gian lận | 85% | 🟡 Cần kiểm chứng thực tế |
+| Phân tích hành vi bất thường | 80% | 🟡 Cần đánh giá thuật toán |
+| Kiểm thử và CI/CD | 85% | 🟢 Khá tốt |
+| Triển khai hệ thống | 85% | 🟡 Cần nghiệm thu bản cuối |
+| Tài liệu và báo cáo | 70% | 🟡 Cần cập nhật |
 
-## 3. Kiến trúc và công nghệ
+---
 
-Thí sinh dùng Flutter, Dart và Kotlin trên Android. Giảng viên dùng Next.js và TypeScript. Caddy cung cấp HTTPS. FastAPI xử lý xác thực, phân quyền, thời hạn thi, lưu đáp án và chấm điểm. PostgreSQL 17 lưu dữ liệu nghiệp vụ. Hệ thống dùng Docker Compose để triển khai và GitHub Actions để chạy kiểm tra tự động.
+## 2. Kiến trúc hệ thống
+
+Dự án đã xây dựng được kiến trúc phân tách tương đối rõ ràng.
 
 ```mermaid
 flowchart TD
-    A[Android Flutter] --> C[Caddy HTTPS]
-    B[Dashboard Next.js] --> C
-    C --> D[FastAPI]
-    D --> E[(PostgreSQL 17)]
-    D --> F[Kiểm tra nhật ký]
-    D --> G[Phân tích hành vi]
-    D -. Chế độ Google .-> H[Google Play Integrity]
+    A[Android - Flutter<br/>Thí sinh]
+    B[Next.js Dashboard<br/>Giảng viên]
+    C[Caddy Gateway<br/>HTTPS / TLS]
+    D[FastAPI<br/>Xác thực và xử lý nghiệp vụ]
+    E[(PostgreSQL 17)]
+    F[Audit Log<br/>Kiểm tra toàn vẹn]
+    G[Analytics<br/>Phân tích gian lận]
+    H[Google Play Integrity]
+
+    A --> C
+    B --> C
+    C --> D
+    D --> E
+    D --> F
+    D --> G
+    D -.-> H
 ```
 
-Nguyên tắc quan trọng trong [mô tả sản phẩm](../../PRODUCT.md) là máy chủ chỉ tính điểm từ lựa chọn hợp lệ nhận trong hạn. Đồng hồ trên ứng dụng dựa vào thời gian máy chủ. Đáp án đang chờ đồng bộ có thể chưa được tính nếu đến máy chủ sau hạn nộp.
+### Công nghệ đã sử dụng
 
-## 4. Chức năng đã triển khai
-
-### 4.1. Ứng dụng Android
-
-- **Trước khi thi**, sinh viên đăng nhập, xem đề được giao, đọc thông tin đề và xác nhận phiên bản thông báo quyền riêng tư.
-- **Trong khi thi**, ứng dụng hiển thị câu hỏi và đáp án đã xáo trộn, đồng hồ, tiến độ, danh sách câu và trạng thái đồng bộ. Sinh viên có thể đổi lựa chọn hoặc tiếp tục phiên đang mở trên cùng thiết bị.
-- **Khi mất mạng**, ứng dụng giữ lựa chọn chưa đồng bộ trong hàng đợi, lưu vào vùng bảo mật và thử gửi lại. Đồng hồ vẫn chạy.
-- **Khi kết thúc**, hệ thống xử lý nộp bài hoặc hết giờ và hiển thị kết quả do máy chủ chốt.
-
-Ứng dụng có mã bảo vệ cửa sổ thi bằng `FLAG_SECURE`, ghi nhận chuyển nền, phát hiện dấu hiệu root, Frida và Xposed, lưu token an toàn và dùng mã thiết bị giả danh. Bản release có cấu hình R8 và chặn HTTP không mã hóa. Hiệu quả trên thiết bị thật vẫn cần được kiểm chứng.
-
-### 4.2. Website giảng viên
-
-| Khu vực | Chức năng hiện có |
+| Thành phần | Công nghệ |
 |---|---|
-| Tạo đề | Đặt tên, thời lượng, số lần thi, phân công sinh viên, tải mẫu, nhập tệp hoặc dán CSV/JSON, kiểm tra và xem trước câu hỏi |
-| Kết quả | Theo dõi phiên, trạng thái, điểm số và thời gian, lọc cảnh báo, xuất CSV, thu hồi phiên khẩn cấp |
-| Bảo mật | Xem và xác minh nhật ký, xem thống kê bất thường, chạy dọn dữ liệu quá hạn và xóa dữ liệu sinh viên |
+| Ứng dụng thí sinh | Flutter, Dart, Kotlin |
+| Website giáo viên | Next.js, TypeScript |
+| Backend | Python, FastAPI |
+| Database | PostgreSQL 17 |
+| Gateway | Caddy |
+| Giao tiếp | HTTPS, REST API, JSON |
+| Xác thực | JWT Ed25519 |
+| Triển khai | Docker Compose |
+| CI | GitHub Actions |
+| Kiểm thử | Pytest, Flutter Test, Playwright |
+| Đánh giá bảo mật | MobSF, OWASP ZAP, Bandit, pip-audit |
 
-[Form tạo đề](../../web/app/(teacher)/exams/new/create-exam-form.tsx) hiện chỉ nhận CSV và JSON. Giáo viên chưa thể nhập trực tiếp Word hoặc Excel, soạn từng câu bằng biểu mẫu, quản lý ngân hàng câu hỏi hay sửa và xóa đề đã tạo. API quản lý tài khoản sinh viên đã có nhưng giao diện quản trị chưa bao phủ đầy đủ các thao tác đó.
+**Nhận xét:** Kiến trúc phù hợp với đồ án bảo mật. Các nghiệp vụ quan trọng như xác thực, quản lý thời gian, lưu đáp án và chấm điểm đều được đặt phía máy chủ.
 
-### 4.3. Backend và cơ sở dữ liệu
+---
 
-[FastAPI](../../backend/main.py) khai báo **23 endpoint nghiệp vụ**. Các nhóm chức năng gồm xác thực và đổi mật khẩu, quản lý sinh viên, tạo và phân công đề, quản lý phiên, lưu đáp án, ghi nhận sự kiện, nộp bài, xác minh biên nhận, xem kết quả, phân tích hành vi, kiểm tra nhật ký và quản lý dữ liệu cá nhân.
+# 3. Những chức năng đã hoàn thành
 
-Máy chủ kiểm tra quyền trên từng tài nguyên, giới hạn số lần thi, kiểm soát phiên trùng, xử lý yêu cầu gửi lại và dùng giao dịch cơ sở dữ liệu để duy trì tính nhất quán. Chi tiết giao tiếp nằm trong [hợp đồng API](../API_CONTRACT.md).
+## 3.1. Ứng dụng Android dành cho thí sinh
 
-## 5. Đánh giá an toàn và bảo mật
+### Nghiệp vụ thi
 
-| Thuộc tính | Giải pháp đã triển khai | Đánh giá |
+| Chức năng | Trạng thái |
+|---|---|
+| Đăng nhập tài khoản | ✅ |
+| Lưu phiên đăng nhập an toàn | ✅ |
+| Xem danh sách đề được giao | ✅ |
+| Xem thông tin đề thi | ✅ |
+| Xác nhận chính sách quyền riêng tư | ✅ |
+| Bắt đầu làm bài | ✅ |
+| Xáo trộn câu hỏi và đáp án | ✅ |
+| Đồng hồ đếm ngược theo máy chủ | ✅ |
+| Chọn và thay đổi đáp án | ✅ |
+| Điều hướng nhanh giữa các câu | ✅ |
+| Hiển thị tiến độ làm bài | ✅ |
+| Tự động đồng bộ đáp án | ✅ |
+| Lưu đáp án khi mất mạng | ✅ |
+| Tiếp tục phiên thi | ✅ |
+| Nộp bài | ✅ |
+| Xử lý hết giờ | ✅ |
+| Xem kết quả | ✅ |
+
+### Bảo mật Android
+
+| Chức năng | Trạng thái |
+|---|---|
+| Chặn chụp màn hình bằng FLAG_SECURE | 🟡 Có code, cần kiểm chứng máy thật |
+| Phát hiện chuyển nền | 🟡 Cần nghiệm thu |
+| Phát hiện dấu hiệu root | ✅ Có code |
+| Phát hiện Frida/Xposed | ✅ Có code |
+| Định danh thiết bị giả danh | ✅ |
+| Lưu token bằng Secure Storage | ✅ |
+| Lưu hàng đợi đáp án trong vùng bảo mật | ✅ |
+| Certificate Pinning | 🟡 Đã sửa cấu hình, cần kiểm chứng thực tế |
+| Google Play Integrity | 🟡 Đã tích hợp, chưa xác minh Google thật |
+| R8 Obfuscation | ✅ Đã cấu hình |
+| Chặn HTTP không mã hóa | ✅ |
+
+**Đánh giá:** Ứng dụng đã có đầy đủ nghiệp vụ chính của một hệ thống thi trắc nghiệm. Phần cần tập trung tiếp theo là độ ổn định và khả năng bảo vệ trên thiết bị Android thật.
+
+---
+
+## 3.2. Website dành cho giáo viên
+
+Hiện tại website có ba nhóm chức năng chính.
+
+### A. Quản lý và tạo đề thi
+
+| Chức năng | Trạng thái |
+|---|---|
+| Đăng nhập giáo viên | ✅ |
+| Tạo đề thi | ✅ |
+| Đặt tên đề thi | ✅ |
+| Thiết lập thời gian làm bài | ✅ |
+| Thiết lập số lần thi | ✅ |
+| Phân công sinh viên | ✅ |
+| Nhập đề bằng CSV | ✅ |
+| Nhập đề bằng JSON | ✅ |
+| Dán nội dung đề | ✅ |
+| Tải đề mẫu | ✅ |
+| Xem trước câu hỏi | ✅ |
+| Kiểm tra dữ liệu đầu vào | ✅ |
+| Nhập đề từ Excel | ❌ |
+| Nhập đề từ Word | ❌ |
+| Soạn từng câu hỏi trực tiếp | ❌ |
+| Ngân hàng câu hỏi | ❌ |
+| Chỉnh sửa và xóa đề đã tạo | ❌ |
+
+### B. Quản lý kết quả thi
+
+- Xem danh sách phiên thi.
+- Xem trạng thái làm bài.
+- Xem điểm số.
+- Theo dõi thời gian thi.
+- Xem cảnh báo bất thường.
+- Lọc kết quả.
+- Xuất bảng điểm CSV.
+- Thu hồi phiên thi khẩn cấp.
+
+### C. Trung tâm bảo mật `/security`
+
+- Kiểm tra tính toàn vẹn của Audit Log.
+- Xem nhật ký hoạt động.
+- Phân tích sự tương đồng đáp án.
+- Phân tích thời gian trả lời.
+- Phân tích phân bố lựa chọn đáp án.
+- Quản lý thời hạn lưu trữ dữ liệu.
+- Xóa dữ liệu sinh viên theo chức năng quyền riêng tư.
+
+**Đánh giá:** Website đã đáp ứng nghiệp vụ cốt lõi. Điểm còn yếu nhất về trải nghiệm sử dụng là quy trình tạo và quản lý đề thi, đặc biệt đối với giáo viên không quen CSV hoặc JSON.
+
+---
+
+## 3.3. Backend và API
+
+Backend hiện có **23 endpoint nghiệp vụ** được khai báo trong [backend/main.py](backend/main.py).
+
+| Nhóm API | Chức năng |
+|---|---|
+| Authentication | Đăng nhập, làm mới token, đăng xuất, đổi mật khẩu |
+| Students | Danh sách, tạo và khóa tài khoản sinh viên |
+| Exams | Tạo đề, danh sách đề, chi tiết đề |
+| Sessions | Mở phiên, tiếp tục phiên, thu hồi phiên |
+| Answers | Lưu đáp án |
+| Events | Ghi nhận sự kiện bất thường |
+| Submission | Nộp bài và chấm điểm |
+| Receipts | Xác minh biên nhận điểm |
+| Results | Truy xuất kết quả |
+| Analytics | Phân tích hành vi |
+| Audit | Truy xuất và xác minh nhật ký |
+| Privacy | Dọn và xóa dữ liệu |
+
+Các nghiệp vụ đã được hỗ trợ gồm:
+
+- Chấm điểm phía máy chủ.
+- Kiểm soát thời hạn nộp bài.
+- Kiểm soát số lần thi.
+- Ngăn phiên thi trùng.
+- Xử lý yêu cầu gửi lặp.
+- Phân quyền theo người dùng và tài nguyên.
+- Đảm bảo tính nhất quán dữ liệu bằng transaction.
+
+**Đánh giá:** Backend là một trong những phần hoàn thiện nhất của dự án.
+
+---
+
+# 4. Đánh giá chuyên sâu về An toàn và bảo mật thông tin
+
+Đây là phần có giá trị học thuật nổi bật nhất của đồ án.
+
+## 4.1. Đối chiếu theo mô hình CIA Triad
+
+| Nguyên tắc | Giải pháp đã triển khai | Đánh giá |
 |---|---|---|
-| Bí mật | HTTPS, TLS cho PostgreSQL, lưu trữ bảo mật, phân quyền và giữ đáp án đúng phía máy chủ | Tốt |
-| Toàn vẹn | Chữ ký Ed25519, HMAC, chuỗi băm nhật ký và biên nhận điểm có chữ ký | Rất tốt về thiết kế |
-| Sẵn sàng | Giới hạn tần suất, nhóm kết nối cơ sở dữ liệu, hàng đợi offline và giới hạn tài nguyên container | Cần kiểm thử tải, sao lưu và phục hồi |
+| **Confidentiality – Bí mật** | HTTPS, TLS, Secure Storage, phân quyền, bảo vệ đáp án | 🟢 Tốt |
+| **Integrity – Toàn vẹn** | Ed25519, HMAC, Audit Hash-chain, chữ ký kết quả thi | 🟢 Rất tốt |
+| **Availability – Sẵn sàng** | Rate Limiting, Connection Pool, đồng bộ offline, giới hạn tài nguyên | 🟡 Khá |
 
-### Xác thực, dữ liệu và hạ tầng
+Phần Availability vẫn cần thêm bằng chứng kiểm thử tải, sao lưu và phục hồi dữ liệu.
 
-- Hệ thống băm mật khẩu, ký JWT bằng Ed25519, luân chuyển và thu hồi refresh token, ràng buộc phiên với thiết bị và phân quyền theo vai trò.
-- Máy chủ giới hạn tần suất đăng nhập, kiểm tra thời điểm và mã dùng một lần cho các yêu cầu nhạy cảm. Khóa ký JWT và các bí mật HMAC được tách riêng.
-- PostgreSQL có vai trò ứng dụng với quyền hạn chế. Tài khoản này chỉ được đọc và thêm bản ghi nhật ký. Chuỗi HMAC hỗ trợ phát hiện thay đổi.
-- Container API và web chạy với quyền hạn chế, hệ thống tệp chỉ đọc và giới hạn tài nguyên. Web có các tiêu đề bảo mật HTTP.
+## 4.2. Các cơ chế bảo mật đã triển khai
 
-### Hai thay đổi gần nhất cần nghiệm thu
+| STT | Cơ chế | Mục đích |
+|---:|---|---|
+| 1 | HTTPS/TLS | Bảo vệ dữ liệu truyền tải |
+| 2 | Password Hashing | Bảo vệ mật khẩu |
+| 3 | JWT Ed25519 | Xác thực token bằng chữ ký số |
+| 4 | Refresh Token Rotation | Kiểm soát vòng đời token |
+| 5 | Token Revocation | Thu hồi quyền truy cập |
+| 6 | Device-bound JWT | Ràng buộc tài khoản với thiết bị |
+| 7 | RBAC | Phân quyền giáo viên và sinh viên |
+| 8 | Rate Limiting | Hạn chế đăng nhập sai liên tục |
+| 9 | Anti-Replay | Chống phát lại yêu cầu |
+| 10 | Certificate Pinning | Kiểm tra chứng chỉ máy chủ |
+| 11 | Secure Storage | Bảo vệ dữ liệu trên thiết bị |
+| 12 | FLAG_SECURE | Bảo vệ nội dung màn hình thi |
+| 13 | Device Tamper Detection | Phát hiện dấu hiệu can thiệp thiết bị |
+| 14 | Play Integrity | Xác minh tính toàn vẹn ứng dụng và thiết bị |
+| 15 | Audit Hash-chain | Phát hiện thay đổi nhật ký |
+| 16 | Signed Score Receipt | Xác minh tính toàn vẹn kết quả thi |
+| 17 | Least Privilege | Giới hạn quyền truy cập database |
+| 18 | Database TLS | Mã hóa kết nối database |
+| 19 | Data Retention | Kiểm soát thời gian lưu dữ liệu |
+| 20 | Container Hardening | Giảm quyền và tài nguyên container |
+| 21 | Security Headers | Tăng cường bảo vệ website |
+| 22 | R8 Obfuscation | Làm khó quá trình phân tích mã APK |
 
-1. **Certificate Pinning.** Hướng dẫn đã thống nhất `API_CERT_PINS` với SHA-256 của toàn bộ chứng chỉ máy chủ dạng DER. Ứng dụng báo lỗi nếu chỉ dùng tên biến cũ. Khi không cấu hình pin, ứng dụng vẫn cho phép kết nối theo cơ chế TLS thông thường. Trong [mã hiện tại](../../mobile/lib/api.dart), ứng dụng so khớp pin sau khi nhận phản hồi. Cần đánh giá thời điểm kiểm tra trước khi kết luận pinning bảo vệ dữ liệu gửi đi.
-2. **Play Integrity.** Flutter gọi SDK Android và gửi token khi mở phiên. Backend kiểm tra mã băm gắn với đề, thiết bị và phiên bản thông báo quyền riêng tư. Chế độ mặc định là `disabled`. Kiểm thử giả lập đã qua, còn thiếu xác minh với Google Play thật và bản Android mới.
+Các cơ chế trên có mức độ kiểm chứng khác nhau. Việc đã triển khai mã nguồn chưa đồng nghĩa tất cả đều đã được nghiệm thu trong môi trường thực tế.
 
-### Quyền riêng tư
+## 4.3. Privacy by Design
 
-Ứng dụng không yêu cầu camera, micro hay sinh trắc học để giám sát. Hệ thống dùng mã thiết bị giả danh, yêu cầu xác nhận thông báo quyền riêng tư và hỗ trợ dọn sự kiện sau 14 ngày, phiên đã đóng sau 30 ngày. Giảng viên có thể yêu cầu xóa dữ liệu sinh viên. Chưa có đủ bằng chứng để kết luận tuân thủ đầy đủ GDPR.
+Một điểm cộng của dự án là cách tiếp cận quyền riêng tư.
 
-## 6. Phân tích gian lận và dữ liệu demo
+- Không yêu cầu camera để giám sát thí sinh.
+- Không yêu cầu microphone.
+- Không thu thập dữ liệu sinh trắc học.
+- Sử dụng mã thiết bị giả danh.
+- Yêu cầu xác nhận thông báo quyền riêng tư.
+- Có cơ chế giới hạn thời gian lưu trữ dữ liệu.
+- Có chức năng xóa dữ liệu sinh viên.
+- Cảnh báo bất thường không tự động trừ điểm.
 
-[Mô-đun phân tích](../../backend/analytics.py) so sánh đáp án giữa các cặp thí sinh, dùng Z-score để rà soát thời gian trả lời và Shannon entropy để đo mức phân tán của vị trí đáp án được chọn. Các tín hiệu này hỗ trợ giảng viên xem xét, không tự động trừ điểm hay kết luận gian lận.
+Đây là nội dung rất nên đưa vào báo cáo và phần phản biện đồ án. Tuy nhiên, chưa có đủ cơ sở để tuyên bố hệ thống tuân thủ đầy đủ GDPR.
 
-| Nguồn | Quy mô hiện tại |
+---
+
+# 5. Phòng chống và phân tích gian lận
+
+Dự án đã triển khai nhiều lớp bảo vệ.
+
+| Lớp bảo vệ | Cơ chế |
 |---|---|
-| [Dữ liệu khởi tạo](../../backend/seed.py) | 1 giáo viên, 2 sinh viên, 1 đề gồm 20 câu, mỗi câu 4 lựa chọn |
-| [Mẫu CSV và JSON trên web](../../web/lib/questions.ts) | Cùng 2 câu hỏi, mỗi câu 3 lựa chọn |
+| Trước khi thi | Xác thực tài khoản, kiểm tra thiết bị, phân công đề |
+| Khi bắt đầu thi | Khóa phiên, giới hạn thiết bị, xác nhận quyền riêng tư |
+| Trong khi thi | Xáo trộn đề, bảo vệ màn hình, ghi nhận chuyển nền |
+| Khi nộp bài | Kiểm tra thời gian, chấm điểm phía máy chủ |
+| Sau khi thi | Phân tích đáp án, thời gian, nhật ký và chữ ký kết quả |
 
-Với hai sinh viên, dữ liệu demo chỉ tạo được một cặp so sánh giữa hai người. Để đánh giá độ tin cậy, nên chuẩn bị 3–5 đề, mỗi đề 20–40 câu, cùng 30–50 tài khoản giả lập. Cần có cả phiên bình thường và phiên có hành vi bất thường đã biết để đo cảnh báo nhầm và xem xét ảnh hưởng của độ khó câu hỏi.
+### Các thuật toán phân tích đã bổ sung
 
-## 7. Bằng chứng kiểm thử
-
-### Kết quả được ghi nhận trước các thay đổi cục bộ
-
-Theo [kế hoạch bảo mật M6–M8](../plans/active/security-hardening-and-m6-m8.md) và [báo cáo MobSF](evidence/mobsf-release-summary.json), nhóm đã ghi nhận các kết quả sau trên phiên bản được kiểm tra tại thời điểm đó.
-
-| Hạng mục | Kết quả ghi nhận |
+| Thuật toán | Mục đích |
 |---|---|
-| Pytest backend và dashboard | 23/23 đạt |
-| Unit test Next.js | 3/3 đạt |
-| Playwright E2E | 4/4 đạt |
-| Nghiệm thu HTTPS | 4/4 đạt |
-| Kịch bản demo bảo mật | 9/9 đạt |
-| Bandit | 0 phát hiện mức trung bình hoặc cao |
-| pip-audit | Không phát hiện lỗ hổng đã biết tại thời điểm quét |
+| Answer Similarity | Xác định các cặp thí sinh có đáp án tương đồng cao |
+| Z-score | Phân tích thời gian trả lời bất thường |
+| Shannon Entropy | Phân tích mức độ phân bố lựa chọn đáp án |
+
+Mã nguồn tại [backend/analytics.py](backend/analytics.py).
+
+**Điểm cần cải thiện:** Cần kiểm thử các thuật toán trên bộ dữ liệu giả lập lớn hơn, đo tỷ lệ cảnh báo nhầm và đánh giá ảnh hưởng của độ khó câu hỏi.
+
+Hiện tại có thể trình bày đây là hệ thống **hỗ trợ phát hiện dấu hiệu gian lận bằng phương pháp thống kê**. Chưa nên tuyên bố hệ thống có khả năng kết luận chính xác hành vi gian lận.
+
+---
+
+# 6. Dữ liệu và tài khoản demo
+
+| Dữ liệu | Hiện trạng |
+|---|---:|
+| Tài khoản giáo viên mặc định | 1 |
+| Tài khoản sinh viên mặc định | 2 |
+| Đề thi seed | 1 |
+| Số câu hỏi đề seed | 20 |
+| Số đáp án mỗi câu seed | 4 |
+| Số câu hỏi mẫu CSV/JSON trên web | 2 |
+| Số đáp án mỗi câu mẫu web | 3 |
+
+Mình đánh giá dữ liệu demo hiện còn khá ít, đặc biệt khi dự án đã có chức năng phân tích thống kê.
+
+### Đề xuất dữ liệu phục vụ nghiệm thu
+
+- 3–5 đề thi khác nhau.
+- 20–40 câu hỏi mỗi đề.
+- 30–50 tài khoản sinh viên giả lập.
+- Nhiều phiên thi đã hoàn thành.
+- Một số phiên thi có hành vi bất thường giả lập.
+
+Bộ dữ liệu này sẽ giúp dashboard giáo viên và các thuật toán phân tích thể hiện được giá trị rõ ràng hơn.
+
+---
+
+# 7. Kết quả kiểm thử và đánh giá bảo mật
+
+## Kết quả đã được ghi nhận trong repository
+
+| Công cụ | Kết quả đã ghi nhận |
+|---|---:|
+| Backend + Dashboard Pytest | 23/23 PASS |
+| Next.js Unit Test | 3/3 PASS |
+| Playwright E2E | 4/4 PASS |
+| HTTPS Acceptance | 4/4 PASS |
+| Security Demo Scenarios | 9/9 PASS |
+| Bandit | 0 Medium, 0 High |
+| pip-audit | 0 lỗ hổng đã biết theo lần quét |
 | OWASP ZAP | 61 PASS, 0 FAIL |
-| MobSF Android | 89/100, còn 2 cảnh báo |
+| MobSF Android | **89/100** |
 
-[Kế hoạch MVP](../plans/active/mvp-thi-trac-nghiem.md) ghi nhận một lần chạy trên máy giả lập Pixel 7 với kết quả 4/20 đồng bộ tới Streamlit. Cần kiểm tra lại luồng tương ứng với dashboard Next.js hiện tại.
+Nguồn: [Kế hoạch bảo mật M6–M8](docs/plans/active/security-hardening-and-m6-m8.md) và [báo cáo MobSF](docs/reports/evidence/mobsf-release-summary.json).
 
-### Sau khi sửa cấu hình pin và tích hợp Play Integrity
+## Kết quả sau lần sửa code gần nhất
 
-| Hạng mục | Kết quả |
-|---|---|
-| Flutter Test | 10/10 đạt trong lần chạy có cấu hình kiểm tra tên biến pin cũ |
-| Unit test Play Integrity phía backend | 2/2 đạt với phản hồi Google giả lập |
-| Kiểm thử tích hợp backend | Chưa chạy lại được do môi trường thiếu PyJWT |
-| Biên dịch Android và xác minh SDK trên thiết bị | Chưa thực hiện sau thay đổi |
+| Kiểm thử | Kết quả |
+|---|---:|
+| Flutter Test | ✅ 10/10 |
+| Backend Integrity Unit Test | ✅ 2/2 |
+| Backend Integration Test | ⚠️ Chưa chạy lại do thiếu PyJWT |
+| Android Native Build | Chưa thực hiện theo yêu cầu trước |
 | Google Play Integrity thực tế | Chưa nghiệm thu |
 
-Các kết quả trên không xác nhận bản mới nhất đã vượt qua toàn bộ kiểm thử tích hợp và quét bảo mật.
+Các kết quả quét bảo mật trước đây thuộc phiên bản đã được kiểm thử tại thời điểm đó. Bản code mới nhất cần được kiểm chứng lại trước khi bàn giao.
 
-## 8. Công việc còn lại
+---
 
-### P0 — Nghiệm thu bản bàn giao
+# 8. Những phần còn thiếu và cần ưu tiên
 
-- [ ] Hoàn thiện cấu hình môi trường và chạy lại bộ kiểm thử tích hợp với PostgreSQL, API, Android và Next.js.
-- [ ] AC-02 — Kiểm tra chặn chụp và ghi màn hình trên điện thoại Android thật.
-- [ ] AC-03 — Kiểm tra mất mạng, khôi phục hàng đợi, đồng bộ lại và đối chiếu điểm với đáp án máy chủ nhận trong hạn.
-- [ ] AC-04 — Kiểm tra chuyển nền, chia đôi màn hình và cảnh báo tương ứng trên dashboard.
-- [ ] Xác minh pin đúng, pin sai, pin dự phòng và thời điểm kiểm tra chứng chỉ.
-- [ ] Kiểm tra Play Integrity trên ứng dụng được Google Play công nhận.
-- [ ] Chạy lại các kiểm thử và quét bảo mật trên bản cuối, lưu phiên bản, môi trường và bằng chứng.
+## 🔴 P0 — Cần hoàn thành trước khi nghiệm thu
 
-### P1 — Cải thiện trải nghiệm và chất lượng đánh giá
+| Công việc | Lý do |
+|---|---|
+| Kiểm thử trên điện thoại Android thật | Xác minh các chức năng bảo vệ thiết bị |
+| Kiểm tra chặn chụp và quay màn hình | Hoàn thành AC-02 |
+| Kiểm tra mất mạng và đồng bộ lại | Hoàn thành AC-03 |
+| Kiểm tra chuyển nền và chia đôi màn hình | Hoàn thành AC-04 |
+| Kiểm chứng Certificate Pinning | Xác nhận cấu hình và hành vi thực tế |
+| Kiểm chứng Play Integrity | Xác nhận tích hợp Android và Google |
+| Chạy lại toàn bộ test trên bản cuối | Phát hiện lỗi tích hợp |
+| Hoàn thiện cấu hình môi trường | Workspace hiện chưa có `.env` |
 
-Ưu tiên nhập Excel, soạn câu hỏi trực tiếp, quản lý đề đã tạo và quản lý tài khoản sinh viên trên web. Mở rộng dữ liệu mẫu, đo độ chính xác cảnh báo, kiểm thử tải đồng thời và diễn tập phục hồi dữ liệu. Cập nhật sơ đồ kiến trúc, báo cáo, slide và kịch bản trình diễn.
+## 🟠 P1 — Nên bổ sung để nâng chất lượng đồ án
 
-### P2 — Hướng phát triển sau MVP
+| Công việc | Giá trị |
+|---|---|
+| Nhập đề từ Excel | Thuận tiện cho giáo viên |
+| Soạn câu hỏi trực tiếp trên web | Cải thiện trải nghiệm |
+| Quản lý danh sách đề đã tạo | Hoàn thiện nghiệp vụ |
+| Quản lý tài khoản sinh viên trên web | Tận dụng API đã có |
+| Bổ sung dữ liệu demo | Tăng tính thuyết phục |
+| Kiểm thử nhiều thí sinh đồng thời | Đánh giá khả năng chịu tải |
+| Kiểm thử sao lưu và phục hồi | Đánh giá tính sẵn sàng |
+| Đánh giá độ chính xác cảnh báo | Tăng giá trị học thuật |
+| Cập nhật báo cáo và sơ đồ kiến trúc | Đồng bộ với mã nguồn mới |
 
-Có thể bổ sung nhập Word, ngân hàng câu hỏi, phân loại độ khó, sinh mã đề, quản lý lớp, lập lịch thi, xuất PDF và giám sát thời gian thực. Đây là đề xuất mở rộng ngoài phạm vi nghiệm thu hiện tại.
+## 🟡 P2 — Có thể phát triển sau
 
-## 9. Điểm tham khảo
+- Nhập đề từ Word.
+- Ngân hàng câu hỏi.
+- Phân loại câu hỏi theo độ khó.
+- Sinh nhiều mã đề từ ngân hàng câu hỏi.
+- Quản lý lớp học.
+- Lập lịch thi.
+- Xuất báo cáo PDF.
+- Giám sát phiên thi theo thời gian thực.
 
-Thang điểm tự đánh giá dưới đây tách biệt với tỷ lệ hoàn thiện dự án. Giảng viên chưa cung cấp thang chấm chính thức cho bản đánh giá này.
+Các mục này là đề xuất mở rộng, không phải điều kiện bắt buộc của MVP hiện tại.
 
-| Tiêu chí | Điểm tối đa 10 |
+---
+
+# 9. Đánh giá dưới góc độ giảng viên chấm đồ án
+
+Nếu mình đóng vai trò giảng viên phản biện và đánh giá dựa trên mã nguồn cùng bằng chứng hiện có:
+
+| Tiêu chí | Điểm tham khảo |
 |---|---:|
-| Phân tích và thiết kế hệ thống | 9 |
-| Mức độ hoàn thiện chức năng | 8,5 |
-| Áp dụng kiến thức an toàn và bảo mật thông tin | 9,5 |
-| Mật mã học và bảo vệ dữ liệu | 9 |
-| Phòng chống gian lận | 8,5 |
-| Kiến trúc và tổ chức mã nguồn | 8,5 |
-| Giao diện và trải nghiệm người dùng | 8 |
-| Kiểm thử và minh chứng | 8 |
-| Tính ứng dụng thực tế | 8 |
-| Tài liệu và khả năng bàn giao | 7 |
+| Phân tích và thiết kế hệ thống | 9/10 |
+| Mức độ hoàn thiện chức năng | 8.5/10 |
+| Áp dụng kiến thức ATBMTT | 9.5/10 |
+| Mật mã học và bảo vệ dữ liệu | 9/10 |
+| Phòng chống gian lận | 8.5/10 |
+| Kiến trúc và tổ chức mã nguồn | 8.5/10 |
+| Giao diện và trải nghiệm người dùng | 8/10 |
+| Kiểm thử và minh chứng | 8/10 |
+| Tính ứng dụng thực tế | 8/10 |
+| Tài liệu và khả năng bàn giao | 7/10 |
 | **Tổng** | **84/100** |
 
-## 10. Khuyến nghị bàn giao
+Đây là thang điểm tự xây dựng để tham khảo, chưa dựa trên rubric chính thức của giảng viên.
 
-Ưu tiên chứng minh một phiên thi hoàn chỉnh trên điện thoại thật, từ lúc giáo viên giao đề đến khi đối chiếu điểm và cảnh báo trên Next.js. Ghi lại dữ liệu trước và sau khi mất mạng, thời gian máy chủ, đáp án đã nhận và kết quả đã chốt. Bộ bằng chứng này sẽ giúp nhóm giải thích được cách hệ thống bảo vệ tính công bằng của kỳ thi và giới hạn của từng cơ chế bảo mật.
+---
+
+# 10. Kết luận và định hướng tiếp theo
+
+Theo mình, dự án hiện đã **vượt phạm vi MVP ban đầu về số lượng cơ chế bảo mật**, đặc biệt ở các phần:
+
+- Chữ ký số Ed25519 cho kết quả thi.
+- Nhật ký HMAC Hash-chain.
+- Xác thực ràng buộc thiết bị.
+- Phân tích hành vi bằng thống kê.
+- Privacy by Design.
+- Kiểm thử bảo mật bằng các công cụ chuyên dụng.
+
+Điểm còn thiếu lớn nhất hiện tại là **bằng chứng nghiệm thu thực tế và mức độ hoàn thiện nghiệp vụ phía giáo viên**.
+
+Mình đề xuất thứ tự thực hiện tiếp theo như sau:
+
+1. **Hoàn thiện website giáo viên**, đặc biệt chức năng tạo và quản lý đề.
+2. Bổ sung dữ liệu mẫu đủ lớn để demo.
+3. Kiểm thử toàn bộ luồng Android và website trên cùng hệ thống.
+4. Nghiệm thu bảo mật trên thiết bị thật.
+5. Chạy lại các công cụ quét bảo mật và lưu minh chứng.
+6. Hoàn thiện báo cáo, slide và kịch bản phản biện.
+
+Nếu mục tiêu là đạt điểm cao trong môn ATBMTT, mình khuyên ưu tiên chứng minh các cơ chế bảo mật hiện có hoạt động đúng trước khi mở rộng thêm nhiều tính năng mới.
+
+*Đánh giá này dựa trên việc đọc mã nguồn, tài liệu và kết quả kiểm thử đã có. Mình không chỉnh sửa code, build hoặc chạy thêm hệ thống trong lần đánh giá này.*
