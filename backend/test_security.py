@@ -575,6 +575,350 @@ def test_account_lifecycle_password_policy_and_locking(isolated_api):
     assert api.get("/api/v1/exams", headers=_auth(pair2["access_token"])).status_code == 403
     assert _login(api, "sv_new", "NewerPass2026").status_code == 403
 
+    # Account with 0 sessions can be deleted cleanly (and shows session_count in /students).
+    roster = api.get("/api/v1/students", headers=_auth(teacher)).json()["accounts"]
+    sv_new_row = next(item for item in roster if item["id"] == "sv_new")
+    assert sv_new_row["session_count"] == 0
+    deleted_student = api.delete("/api/v1/students/sv_new", headers=_auth(teacher))
+    assert deleted_student.status_code == 200
+    assert deleted_student.json() == {"deleted": True, "student_id": "sv_new"}
+    assert "sv_new" not in api.get("/api/v1/students", headers=_auth(teacher)).json()["students"]
+
+    # Account with >= 1 session CANNOT be deleted (409 student_has_sessions).
+    s1 = _login(api, "student1").json()["access_token"]
+    seeded_exam_id = api.get("/api/v1/exams", headers=_auth(s1)).json()["exams"][0]["id"]
+    assert api.post(
+        f"/api/v1/exams/{seeded_exam_id}/sessions",
+        headers=_auth(s1),
+        json={"device_id": "dev-student-del-guard", "privacy_notice_version": "v1"},
+    ).status_code == 200
+    blocked_student = api.delete("/api/v1/students/student1", headers=_auth(teacher))
+    assert blocked_student.status_code == 409
+    assert blocked_student.json()["error"]["code"] == "student_has_sessions"
+
+
+def test_exam_management_manage_assignments_and_delete_protection(isolated_api):
+    api, _ = isolated_api
+    teacher = _login(api, "teacher").json()["access_token"]
+    s1 = _login(api, "student1").json()["access_token"]
+
+    # Create a brand-new exam assigned only to student1
+    created = api.post(
+        "/api/v1/exams",
+        headers=_auth(teacher),
+        json={
+            "id": "exam-manage-check",
+            "title": "Đề kiểm tra quản lý",
+            "duration_seconds": 600,
+            "max_attempts": 1,
+            "questions": [
+                {"text": "TLS hoạt động ở tầng nào?", "choices": ["Giao vận", "Vật lý"], "correct_index": 0},
+                {"text": "JWT của hệ thống dùng thuật toán nào?", "choices": ["HS256", "EdDSA"], "correct_index": 1},
+            ],
+            "student_ids": ["student1"],
+        },
+    )
+    assert created.status_code == 201
+
+    # Students cannot access /manage (prevents answer key leak)
+    assert api.get("/api/v1/exams/exam-manage-check/manage", headers=_auth(s1)).status_code == 403
+
+    # Teacher sees full questions + correct_index + assigned_students
+    detail = api.get("/api/v1/exams/exam-manage-check/manage", headers=_auth(teacher))
+    assert detail.status_code == 200
+    body = detail.json()
+    assert body["assigned_students"] == ["student1"]
+    assert body["questions"][0]["correct_index"] == 0
+    assert body["questions"][1]["correct_index"] == 1
+
+    # Teacher updates assignments to student2
+    reassigned = api.put(
+        "/api/v1/exams/exam-manage-check/assignments",
+        headers=_auth(teacher),
+        json={"student_ids": ["student2"]},
+    )
+    assert reassigned.status_code == 200
+    assert reassigned.json()["assigned_students"] == ["student2"]
+
+    # Exam with 0 sessions can be edited (metadata + questions + correct_index)
+    edited_payload = {
+        "title": "Đề kiểm tra đã chỉnh sửa",
+        "duration_seconds": 900,
+        "max_attempts": 2,
+        "questions": [
+            {"text": "TLS 1.3 chạy trên tầng nào?", "choices": ["Giao vận", "Liên kết"], "correct_index": 0},
+            {"text": "Ed25519 dùng để làm gì?", "choices": ["Nén ảnh", "Ký số JWT"], "correct_index": 1},
+            {"text": "HMAC-SHA256 bảo vệ điều gì?", "choices": ["Toàn vẹn Audit Log", "Độ phân giải"], "correct_index": 0},
+        ],
+    }
+    edited = api.put("/api/v1/exams/exam-manage-check", headers=_auth(teacher), json=edited_payload)
+    assert edited.status_code == 200
+    assert edited.json()["title"] == "Đề kiểm tra đã chỉnh sửa"
+    assert edited.json()["duration_seconds"] == 900
+    assert edited.json()["question_count"] == 3
+    assert edited.json()["changed"] is True
+
+    # Sending identical content again is a clean no-op: changed=False and does NOT pollute audit_logs
+    before_audit = len(api.get("/api/v1/audit-logs?limit=200", headers=_auth(teacher)).json()["entries"])
+    noop_edit = api.put("/api/v1/exams/exam-manage-check", headers=_auth(teacher), json=edited_payload)
+    assert noop_edit.status_code == 200
+    assert noop_edit.json()["changed"] is False
+    after_audit = len(api.get("/api/v1/audit-logs?limit=200", headers=_auth(teacher)).json()["entries"])
+    assert after_audit == before_audit
+
+    # Exam with 0 sessions can be deleted cleanly
+    deleted = api.delete("/api/v1/exams/exam-manage-check", headers=_auth(teacher))
+    assert deleted.status_code == 200
+    assert deleted.json()["deleted"] is True
+
+    # Exam with an existing session CANNOT be edited or deleted (409 exam_has_sessions)
+    seeded_exam_id = api.get("/api/v1/exams", headers=_auth(s1)).json()["exams"][0]["id"]
+    opened = api.post(
+        f"/api/v1/exams/{seeded_exam_id}/sessions",
+        headers=_auth(s1),
+        json={"device_id": "dev-manage-01", "privacy_notice_version": "v1"},
+    )
+    assert opened.status_code == 200
+    blocked_edit = api.put(
+        f"/api/v1/exams/{seeded_exam_id}",
+        headers=_auth(teacher),
+        json={
+            "title": "Không được phép sửa",
+            "duration_seconds": 600,
+            "max_attempts": 1,
+            "questions": [{"text": "Q?", "choices": ["A", "B"], "correct_index": 0}],
+        },
+    )
+    assert blocked_edit.status_code == 409
+    assert blocked_edit.json()["error"]["code"] == "exam_has_sessions"
+    blocked = api.delete(f"/api/v1/exams/{seeded_exam_id}", headers=_auth(teacher))
+    assert blocked.status_code == 409
+    assert blocked.json()["error"]["code"] == "exam_has_sessions"
+
+
+def test_exam_lifecycle_draft_publish_and_close_enforcement(isolated_api):
+    api, _ = isolated_api
+    teacher = _login(api, "teacher").json()["access_token"]
+    s1 = _login(api, "student1").json()["access_token"]
+    s2 = _login(api, "student2").json()["access_token"]
+
+    # 1. Teacher creates a draft exam — student MUST NOT see it or open a session
+    draft = api.post(
+        "/api/v1/exams",
+        headers=_auth(teacher),
+        json={
+            "id": "exam-lifecycle-01",
+            "title": "Đề kiểm tra vòng đời ca thi",
+            "duration_seconds": 600,
+            "max_attempts": 1,
+            "status": "draft",
+            "questions": [
+                {"text": "HTTPS dùng TLS không?", "choices": ["Có", "Không"], "correct_index": 0},
+            ],
+            "student_ids": ["student1", "student2"],
+        },
+    )
+    assert draft.status_code == 201
+    assert draft.json()["status"] == "draft"
+    s1_exam_ids = [e["id"] for e in api.get("/api/v1/exams", headers=_auth(s1)).json()["exams"]]
+    assert "exam-lifecycle-01" not in s1_exam_ids
+    assert api.get("/api/v1/exams/exam-lifecycle-01", headers=_auth(s1)).status_code == 404
+    blocked_draft = api.post(
+        "/api/v1/exams/exam-lifecycle-01/sessions",
+        headers=_auth(s1),
+        json={"device_id": "dev-lc-1", "privacy_notice_version": "v1"},
+    )
+    assert blocked_draft.status_code == 403
+    assert blocked_draft.json()["error"]["code"] == "exam_not_open"
+
+    # 2. Teacher publishes exam — student1 sees it and opens a session cleanly
+    pub = api.patch(
+        "/api/v1/exams/exam-lifecycle-01/status",
+        headers=_auth(teacher),
+        json={"status": "published"},
+    )
+    assert pub.status_code == 200
+    assert pub.json()["status"] == "published"
+    s1_exam_ids = [e["id"] for e in api.get("/api/v1/exams", headers=_auth(s1)).json()["exams"]]
+    assert "exam-lifecycle-01" in s1_exam_ids
+    opened = api.post(
+        "/api/v1/exams/exam-lifecycle-01/sessions",
+        headers=_auth(s1),
+        json={"device_id": "dev-lc-1", "privacy_notice_version": "v1"},
+    )
+    assert opened.status_code == 200
+
+    # 3. Cannot revert to draft once a session exists (409 exam_has_sessions)
+    revert = api.patch(
+        "/api/v1/exams/exam-lifecycle-01/status",
+        headers=_auth(teacher),
+        json={"status": "draft"},
+    )
+    assert revert.status_code == 409
+
+    # 4. Teacher closes exam — student2 blocked (403 exam_not_open), but student1's active session resumes!
+    closed = api.patch(
+        "/api/v1/exams/exam-lifecycle-01/status",
+        headers=_auth(teacher),
+        json={"status": "closed"},
+    )
+    assert closed.status_code == 200
+    blocked_s2 = api.post(
+        "/api/v1/exams/exam-lifecycle-01/sessions",
+        headers=_auth(s2),
+        json={"device_id": "dev-lc-2", "privacy_notice_version": "v1"},
+    )
+    assert blocked_s2.status_code == 403
+    assert blocked_s2.json()["error"]["code"] == "exam_not_open"
+    resumed_s1 = api.post(
+        "/api/v1/exams/exam-lifecycle-01/sessions",
+        headers=_auth(s1),
+        json={"device_id": "dev-lc-1", "privacy_notice_version": "v1"},
+    )
+    assert resumed_s1.status_code == 200
+    assert resumed_s1.json()["id"] == opened.json()["id"]
+
+
+def test_exam_scheduled_opens_and_closes_enforcement(isolated_api):
+    api, _ = isolated_api
+    teacher = _login(api, "teacher").json()["access_token"]
+    s1 = _login(api, "student1").json()["access_token"]
+
+    future_open_dt = datetime.now(UTC) + timedelta(hours=2)
+    future_open = future_open_dt.isoformat()
+    future_close_too_short = (future_open_dt + timedelta(minutes=4)).isoformat()
+    future_close_exact_5m = (future_open_dt + timedelta(minutes=5)).isoformat()
+    future_close = (future_open_dt + timedelta(hours=1)).isoformat()
+    past_open = (datetime.now(UTC) - timedelta(hours=2)).isoformat()
+    past_close = (datetime.now(UTC) - timedelta(hours=1)).isoformat()
+
+    # Invalid window (closes_at without opens_at) rejected with 422
+    no_open = api.post(
+        "/api/v1/exams",
+        headers=_auth(teacher),
+        json={
+            "id": "exam-bad-no-open",
+            "title": "Lịch thiếu giờ mở",
+            "duration_seconds": 600,
+            "closes_at": future_close,
+            "questions": [{"text": "Q1?", "choices": ["A", "B"], "correct_index": 0}],
+            "student_ids": ["student1"],
+        },
+    )
+    assert no_open.status_code == 422
+
+    # Invalid window (closes_at <= opens_at) rejected with 422
+    bad = api.post(
+        "/api/v1/exams",
+        headers=_auth(teacher),
+        json={
+            "id": "exam-bad-sched",
+            "title": "Lịch lỗi",
+            "duration_seconds": 600,
+            "opens_at": future_close,
+            "closes_at": future_open,
+            "questions": [{"text": "Q1?", "choices": ["A", "B"], "correct_index": 0}],
+            "student_ids": ["student1"],
+        },
+    )
+    assert bad.status_code == 422
+
+    # Invalid window (closes_at < opens_at + 5 minutes) rejected with 422
+    too_short = api.post(
+        "/api/v1/exams",
+        headers=_auth(teacher),
+        json={
+            "id": "exam-bad-short",
+            "title": "Lịch quá ngắn",
+            "duration_seconds": 600,
+            "opens_at": future_open,
+            "closes_at": future_close_too_short,
+            "questions": [{"text": "Q1?", "choices": ["A", "B"], "correct_index": 0}],
+            "student_ids": ["student1"],
+        },
+    )
+    assert too_short.status_code == 422
+
+    # Exact 5-minute window is accepted
+    exact_5m = api.post(
+        "/api/v1/exams",
+        headers=_auth(teacher),
+        json={
+            "id": "exam-exact-5m",
+            "title": "Đề mở tối thiểu 5 phút",
+            "duration_seconds": 600,
+            "status": "published",
+            "opens_at": future_open,
+            "closes_at": future_close_exact_5m,
+            "questions": [{"text": "Q1?", "choices": ["A", "B"], "correct_index": 0}],
+            "student_ids": ["student1"],
+        },
+    )
+    assert exact_5m.status_code == 201
+    # Manual "Phát ngay" on a future scheduled exam clears both opens_at and closes_at cleanly
+    override_now = api.patch(
+        "/api/v1/exams/exam-exact-5m/status",
+        headers=_auth(teacher),
+        json={"status": "published"},
+    )
+    assert override_now.status_code == 200
+    assert override_now.json()["effective_status"] == "published"
+    assert override_now.json()["opens_at"] is None
+    assert override_now.json()["closes_at"] is None
+
+    # Scheduled exam in the future -> effective_status=scheduled, hidden & blocked for student
+    sched = api.post(
+        "/api/v1/exams",
+        headers=_auth(teacher),
+        json={
+            "id": "exam-sched-01",
+            "title": "Đề hẹn giờ mở tự động",
+            "duration_seconds": 600,
+            "status": "published",
+            "opens_at": future_open,
+            "closes_at": future_close,
+            "questions": [{"text": "Q1?", "choices": ["A", "B"], "correct_index": 0}],
+            "student_ids": ["student1"],
+        },
+    )
+    assert sched.status_code == 201
+    assert sched.json()["effective_status"] == "scheduled"
+    assert "exam-sched-01" not in [e["id"] for e in api.get("/api/v1/exams", headers=_auth(s1)).json()["exams"]]
+    assert api.get("/api/v1/exams/exam-sched-01", headers=_auth(s1)).status_code == 404
+    assert api.post(
+        "/api/v1/exams/exam-sched-01/sessions",
+        headers=_auth(s1),
+        json={"device_id": "dev-sched-1", "privacy_notice_version": "v1"},
+    ).status_code == 403
+
+    # Past close window -> effective_status=closed, blocked for new sessions
+    expired_sched = api.patch(
+        "/api/v1/exams/exam-sched-01/status",
+        headers=_auth(teacher),
+        json={"status": "published", "update_schedule": True, "opens_at": past_open, "closes_at": past_close},
+    )
+    assert expired_sched.status_code == 200
+    assert expired_sched.json()["effective_status"] == "closed"
+    assert api.post(
+        "/api/v1/exams/exam-sched-01/sessions",
+        headers=_auth(s1),
+        json={"device_id": "dev-sched-1", "privacy_notice_version": "v1"},
+    ).status_code == 403
+
+    # Manual "Phát ngay" clears future/expired gates -> immediately published & student opens session
+    publish_now = api.patch(
+        "/api/v1/exams/exam-sched-01/status",
+        headers=_auth(teacher),
+        json={"status": "published"},
+    )
+    assert publish_now.status_code == 200
+    assert publish_now.json()["effective_status"] == "published"
+    assert api.post(
+        "/api/v1/exams/exam-sched-01/sessions",
+        headers=_auth(s1),
+        json={"device_id": "dev-sched-1", "privacy_notice_version": "v1"},
+    ).status_code == 200
+
 
 def test_postgres_least_privilege_enforces_append_only_audit_logs():
     database_url = os.environ.get("BACKEND_TEST_DATABASE_URL")

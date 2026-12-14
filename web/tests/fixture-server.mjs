@@ -49,7 +49,25 @@ let activeTeacherToken = makeEdDsaToken("teacher");
 let activeRefreshToken = "refresh-token-fixture-0000000001";
 let loggedOut = false;
 
-const exams = [{ id: "ky-thi", title: "Kiểm tra giữa kỳ ATBMTT", duration_seconds: 2700, max_attempts: 1 }, { id: "de-moi", title: "Đề thi chưa có phiên", duration_seconds: 600, max_attempts: 1 }];
+const exams = [
+  { id: "ky-thi", title: "Kiểm tra giữa kỳ ATBMTT", duration_seconds: 2700, max_attempts: 1, status: "published", question_count: 2, session_count: 2, assigned_count: 2 },
+  { id: "de-moi", title: "Đề thi chưa có phiên", duration_seconds: 600, max_attempts: 1, status: "draft", question_count: 2, session_count: 0, assigned_count: 1 },
+];
+const examAssignments = { "ky-thi": ["student1", "student2"], "de-moi": ["student1"] };
+const examQuestions = {
+  "ky-thi": [
+    { id: "q1", text: "HTTPS bảo vệ yếu tố nào?", choices: ["Bí mật và toàn vẹn", "Tốc độ CPU"], correct_index: 0 },
+    { id: "q2", text: "Ed25519 dùng để làm gì?", choices: ["Nén ảnh", "Ký số JWT và biên lai điểm"], correct_index: 1 },
+  ],
+  "de-moi": [
+    { id: "q1", text: "HTTPS bảo vệ yếu tố nào?", choices: ["Bí mật và toàn vẹn", "Tốc độ CPU"], correct_index: 0 },
+    { id: "q2", text: "Ed25519 dùng để làm gì?", choices: ["Nén ảnh", "Ký số JWT và biên lai điểm"], correct_index: 1 },
+  ],
+};
+const studentAccounts = [
+  { id: "student1", is_active: true, session_count: 1 },
+  { id: "student2", is_active: true, session_count: 1 },
+];
 const submitted = {
   student_id: "student1", session_id: "s1", attempt_number: 1, status: "submitted", score: 0, total_questions: 2,
   started_at: "2026-12-10T08:00:00Z", deadline_at: "2026-12-10T08:45:00Z", closed_at: "2026-12-10T08:30:00Z",
@@ -108,8 +126,127 @@ const server = createServer({ key: readFileSync(keyPath), cert: readFileSync(cer
       assigned_students: exam.student_ids,
     });
   }
-  if (req.url === "/api/v1/exams") return send(200, { exams });
-  if (req.url === "/api/v1/students") return send(200, { students: ["student1", "student2"] });
+  if (req.method === "GET" && req.url === "/api/v1/exams") return send(200, { exams });
+  if (req.method === "GET" && req.url === "/api/v1/students") {
+    return send(200, { students: studentAccounts.map((s) => s.id), accounts: studentAccounts });
+  }
+  if (req.method === "POST" && req.url === "/api/v1/students") {
+    const body = await input();
+    if (!body.id || !body.password || body.password.length < 10) {
+      return send(422, { error: { code: "invalid_request", message: "Mật khẩu chưa đạt yêu cầu." } });
+    }
+    if (studentAccounts.some((s) => s.id === body.id)) {
+      return send(409, { error: { code: "account_exists", message: "Account already exists." } });
+    }
+    const created = { id: body.id, role: "student", is_active: true };
+    studentAccounts.push({ id: body.id, is_active: true, session_count: 0 });
+    return send(201, created);
+  }
+  const studentStatusMatch = req.method === "PATCH" && req.url?.match(/^\/api\/v1\/students\/([^/]+)\/status$/);
+  if (studentStatusMatch) {
+    const sid = decodeURIComponent(studentStatusMatch[1]);
+    const body = await input();
+    const target = studentAccounts.find((s) => s.id === sid);
+    if (!target) return send(404, {});
+    target.is_active = Boolean(body.is_active);
+    return send(200, { id: target.id, is_active: target.is_active });
+  }
+  const studentDeleteMatch = req.method === "DELETE" && req.url?.match(/^\/api\/v1\/students\/([^/]+)$/);
+  if (studentDeleteMatch) {
+    const sid = decodeURIComponent(studentDeleteMatch[1]);
+    const idx = studentAccounts.findIndex((s) => s.id === sid);
+    if (idx < 0) return send(404, {});
+    if ((studentAccounts[idx].session_count ?? 0) > 0) {
+      return send(409, { error: { code: "student_has_sessions", message: "Student has sessions." } });
+    }
+    studentAccounts.splice(idx, 1);
+    return send(200, { deleted: true, student_id: sid });
+  }
+  const examManageMatch = req.method === "GET" && req.url?.match(/^\/api\/v1\/exams\/([^/]+)\/manage$/);
+  if (examManageMatch) {
+    const eid = decodeURIComponent(examManageMatch[1]);
+    const found = exams.find((e) => e.id === eid);
+    if (!found) return send(404, {});
+    return send(200, {
+      ...found,
+      assigned_students: examAssignments[eid] ?? [],
+      questions: examQuestions[eid] ?? [],
+    });
+  }
+  const examUpdateMatch = req.method === "PUT" && req.url?.match(/^\/api\/v1\/exams\/([^/]+)$/);
+  if (examUpdateMatch) {
+    const eid = decodeURIComponent(examUpdateMatch[1]);
+    const found = exams.find((e) => e.id === eid);
+    if (!found) return send(404, {});
+    if (found.session_count > 0) {
+      return send(409, { error: { code: "exam_has_sessions", message: "Exam has sessions." } });
+    }
+    const body = await input();
+    found.title = body.title;
+    found.duration_seconds = body.duration_seconds;
+    found.max_attempts = body.max_attempts;
+    examQuestions[eid] = body.questions.map((q, i) => ({ id: `q${i + 1}`, ...q }));
+    found.question_count = examQuestions[eid].length;
+    return send(200, {
+      ...found,
+      assigned_students: examAssignments[eid] ?? [],
+      questions: examQuestions[eid],
+    });
+  }
+  const examStatusMatch = req.method === "PATCH" && req.url?.match(/^\/api\/v1\/exams\/([^/]+)\/status$/);
+  if (examStatusMatch) {
+    const eid = decodeURIComponent(examStatusMatch[1]);
+    const found = exams.find((e) => e.id === eid);
+    if (!found) return send(404, {});
+    const body = await input();
+    if (body.status === "draft" && found.session_count > 0) {
+      return send(409, { error: { code: "exam_has_sessions", message: "Exam has sessions." } });
+    }
+    found.status = body.status;
+    if (body.update_schedule) {
+      found.opens_at = body.opens_at ?? null;
+      found.closes_at = body.closes_at ?? null;
+    } else if (body.status === "published") {
+      found.opens_at = null;
+      found.closes_at = null;
+    }
+    const nowMs = Date.now();
+    const eff =
+      found.status === "draft" ? "draft" :
+      found.status === "closed" ? "closed" :
+      found.opens_at && nowMs < Date.parse(found.opens_at) ? "scheduled" :
+      found.closes_at && nowMs >= Date.parse(found.closes_at) ? "closed" :
+      "published";
+    found.effective_status = eff;
+    return send(200, {
+      id: eid,
+      status: found.status,
+      effective_status: eff,
+      opens_at: found.opens_at ?? null,
+      closes_at: found.closes_at ?? null,
+    });
+  }
+  const examAssignMatch = req.method === "PUT" && req.url?.match(/^\/api\/v1\/exams\/([^/]+)\/assignments$/);
+  if (examAssignMatch) {
+    const eid = decodeURIComponent(examAssignMatch[1]);
+    const found = exams.find((e) => e.id === eid);
+    if (!found) return send(404, {});
+    const body = await input();
+    examAssignments[eid] = body.student_ids;
+    found.assigned_count = body.student_ids.length;
+    return send(200, { exam_id: eid, assigned_students: body.student_ids });
+  }
+  const examDeleteMatch = req.method === "DELETE" && req.url?.match(/^\/api\/v1\/exams\/([^/]+)$/);
+  if (examDeleteMatch) {
+    const eid = decodeURIComponent(examDeleteMatch[1]);
+    const idx = exams.findIndex((e) => e.id === eid);
+    if (idx < 0) return send(404, {});
+    if (exams[idx].session_count > 0) {
+      return send(409, { error: { code: "exam_has_sessions", message: "Exam has sessions." } });
+    }
+    exams.splice(idx, 1);
+    return send(200, { deleted: true, exam_id: eid });
+  }
   if (req.url === "/api/v1/exams/ky-thi/results") return send(200, { results: [submitted, live] });
   if (req.url === "/api/v1/exams/de-moi/results") return send(200, { results: [] });
   if (req.url?.startsWith("/api/v1/audit-logs?")) {

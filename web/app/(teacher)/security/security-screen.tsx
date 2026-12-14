@@ -1,9 +1,10 @@
 "use client";
 
-import { Activity, AlertCircle, CheckCircle2, RefreshCw, ShieldCheck, Trash2 } from "lucide-react";
+import { Activity, AlertCircle, RefreshCw, ShieldCheck, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { dashboardRequest } from "@/lib/client";
 import { formatTime, type Exam } from "@/lib/results";
+import { useToast } from "../toast-provider";
 
 type AuditEntry = {
   id: number;
@@ -29,6 +30,12 @@ type ExamAnalytics = {
     matching_choices: number;
     similarity_ratio: number;
   }[];
+  question_timing_zscores?: {
+    question_id: string;
+    mean_ms: number;
+    std_ms: number;
+    outliers: { student_id: string; elapsed_ms: number; z_score: number }[];
+  }[];
   session_entropy: {
     session_id: string;
     student_id: string;
@@ -48,6 +55,7 @@ type RetentionSummary = {
 };
 
 export default function SecurityScreen() {
+  const toast = useToast();
   const [entries, setEntries] = useState<AuditEntry[]>([]);
   const [verify, setVerify] = useState<VerifyState | null>(null);
   const [exams, setExams] = useState<Exam[]>([]);
@@ -58,12 +66,12 @@ export default function SecurityScreen() {
   const [confirmErase, setConfirmErase] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busyAction, setBusyAction] = useState(false);
-  const [error, setError] = useState("");
-  const [statusMessage, setStatusMessage] = useState("");
+  const [loadError, setLoadError] = useState("");
+  const [verifiedAt, setVerifiedAt] = useState("");
 
-  const loadAll = useCallback(async () => {
+  const loadAll = useCallback(async (showFeedback = false) => {
     setLoading(true);
-    setError("");
+    setLoadError("");
     try {
       const [auditRes, verifyRes, examRes, studentRes] = await Promise.all([
         dashboardRequest<{ entries: AuditEntry[] }>("audit-logs?limit=50"),
@@ -77,15 +85,26 @@ export default function SecurityScreen() {
       setStudents(studentRes.students);
       setSelectedExam((cur) => (examRes.exams.some((e) => e.id === cur) ? cur : (examRes.exams[0]?.id ?? "")));
       setEraseTarget((cur) => (studentRes.students.includes(cur) ? cur : (studentRes.students[0] ?? "")));
+      const nowIso = new Date().toISOString();
+      setVerifiedAt(nowIso);
+      if (showFeedback) {
+        if (verifyRes.valid) {
+          toast.success(`Chuỗi Audit Log HMAC-SHA256 hợp lệ (${verifyRes.checked_entries} bản ghi) lúc ${formatTime(nowIso).slice(11)}.`);
+        } else {
+          toast.error(`Cảnh báo toàn vẹn: chuỗi Audit Log gãy tại bản ghi #${verifyRes.first_broken_id}!`);
+        }
+      }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Không thể tải dữ liệu bảo mật.");
+      const msg = err instanceof Error ? err.message : "Không thể tải dữ liệu bảo mật.";
+      setLoadError(msg);
+      if (showFeedback) toast.error(msg);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [toast]);
 
   useEffect(() => {
-    void loadAll();
+    void loadAll(false);
   }, [loadAll]);
 
   useEffect(() => {
@@ -108,16 +127,14 @@ export default function SecurityScreen() {
 
   async function runRetention() {
     setBusyAction(true);
-    setError("");
-    setStatusMessage("");
     try {
       const summary = await dashboardRequest<RetentionSummary>("privacy/retention/run", { method: "POST" });
-      setStatusMessage(
+      toast.success(
         `Đã dọn dữ liệu quá hạn: ${summary.deleted_events} sự kiện (>14 ngày), ${summary.deleted_sessions} phiên (>30 ngày), ${summary.deleted_nonces} nonce hết hạn.`,
       );
-      await loadAll();
+      await loadAll(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Không thể chạy dọn dữ liệu quá hạn.");
+      toast.error(err instanceof Error ? err.message : "Không thể chạy dọn dữ liệu quá hạn.");
     } finally {
       setBusyAction(false);
     }
@@ -126,20 +143,18 @@ export default function SecurityScreen() {
   async function eraseStudent() {
     if (!eraseTarget || !confirmErase) return;
     setBusyAction(true);
-    setError("");
-    setStatusMessage("");
     try {
       const res = await dashboardRequest<{ student_id: string; deleted_sessions: number; revoked_tokens: number }>(
         `privacy/students/${encodeURIComponent(eraseTarget)}`,
         { method: "DELETE" },
       );
       setConfirmErase(false);
-      setStatusMessage(
+      toast.success(
         `Đã xóa dữ liệu thi của ${res.student_id} theo GDPR Điều 17 (${res.deleted_sessions} phiên, thu hồi ${res.revoked_tokens} token).`,
       );
-      await loadAll();
+      await loadAll(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Không thể xóa dữ liệu thí sinh.");
+      toast.error(err instanceof Error ? err.message : "Không thể xóa dữ liệu thí sinh.");
     } finally {
       setBusyAction(false);
     }
@@ -152,13 +167,16 @@ export default function SecurityScreen() {
           <h1>Bảo mật &amp; Quyền riêng tư</h1>
           <p>Giám sát nhật ký chống sửa đổi (Hash-Chain), phân tích hành vi M7–M8 và thực thi GDPR Điều 5 &amp; 17.</p>
         </div>
-        <button className="button secondary" disabled={loading || busyAction} onClick={() => void loadAll()}>
-          <RefreshCw size={16} aria-hidden /> Kiểm chứng lại
-        </button>
+        <div className="page-heading-meta">
+          {verifiedAt && <span className="pill">Kiểm chứng: {formatTime(verifiedAt).slice(11)}</span>}
+          <button className="button secondary" disabled={loading || busyAction} onClick={() => void loadAll(true)}>
+            <RefreshCw size={16} className={loading ? "spin" : undefined} aria-hidden />
+            {loading ? "Đang kiểm chứng…" : "Kiểm chứng lại"}
+          </button>
+        </div>
       </header>
 
-      {error && <p className="notice error" role="alert"><AlertCircle size={18} aria-hidden /> {error}</p>}
-      {statusMessage && <p className="notice success" role="status"><CheckCircle2 size={18} aria-hidden /> {statusMessage}</p>}
+      {loadError && !verify && <p className="notice error" role="alert"><AlertCircle size={18} aria-hidden /> {loadError}</p>}
 
       {verify && (
         <dl className="kpi-grid" aria-label="Tóm tắt toàn vẹn bảo mật">
@@ -193,7 +211,7 @@ export default function SecurityScreen() {
         {entries.length === 0 ? (
           <p className="empty">Chưa có bản ghi nhật ký bảo mật.</p>
         ) : (
-          <div className="table-scroll" tabIndex={0} aria-label="Bảng nhật ký bảo mật">
+          <div className="table-scroll compact-table" tabIndex={0} aria-label="Bảng nhật ký bảo mật">
             <table>
               <thead>
                 <tr>
@@ -262,8 +280,30 @@ export default function SecurityScreen() {
                 </table>
               </div>
             )}
+            {analytics.question_timing_zscores && analytics.question_timing_zscores.some((q) => q.outliers.length > 0) && (
+              <div className="table-scroll compact-table">
+                <table>
+                  <thead>
+                    <tr><th scope="col">Câu hỏi</th><th scope="col">Thí sinh bất thường thời gian</th><th scope="col">Thời gian chọn</th><th scope="col">Trung bình đề</th><th scope="col">Z-score</th></tr>
+                  </thead>
+                  <tbody>
+                    {analytics.question_timing_zscores.flatMap((q) =>
+                      q.outliers.map((o, idx) => (
+                        <tr key={`${q.question_id}-${o.student_id}-${idx}`}>
+                          <th scope="row">{q.question_id}</th>
+                          <td>{o.student_id}</td>
+                          <td>{(o.elapsed_ms / 1000).toFixed(1)}s</td>
+                          <td>{(q.mean_ms / 1000).toFixed(1)}s</td>
+                          <td><span className="pill review">{o.z_score.toFixed(2)}</span></td>
+                        </tr>
+                      )),
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            )}
             {analytics.session_entropy.length > 0 && (
-              <div className="table-scroll">
+              <div className="table-scroll compact-table">
                 <table>
                   <thead>
                     <tr><th scope="col">Thí sinh</th><th scope="col">Số câu đã chọn</th><th scope="col">Shannon Entropy vị trí (bit)</th></tr>
@@ -273,7 +313,11 @@ export default function SecurityScreen() {
                       <tr key={item.session_id}>
                         <th scope="row">{item.student_id}</th>
                         <td>{item.answered_count}</td>
-                        <td>{item.position_entropy_bits.toFixed(2)}</td>
+                        <td>
+                          <span className={`pill ${item.position_entropy_bits < 0.5 ? "review" : ""}`}>
+                            {item.position_entropy_bits.toFixed(2)}
+                          </span>
+                        </td>
                       </tr>
                     ))}
                   </tbody>

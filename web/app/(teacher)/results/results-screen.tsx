@@ -1,12 +1,16 @@
 "use client";
 
-import { AlertCircle, Download, RefreshCw, ShieldOff } from "lucide-react";
+import { AlertCircle, Download, RefreshCw, ShieldOff, X } from "lucide-react";
+import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { dashboardRequest, downloadFile, postJson } from "@/lib/client";
 import { buildResultsCsv, filterResults, formatTime, ruleLabels, scoreLabel, statusLabel,
   type Attempt, type Exam, type ResultFilter } from "@/lib/results";
+import { useToast } from "../toast-provider";
 
 export default function ResultsScreen() {
+  const searchParams = useSearchParams();
+  const requestedExam = searchParams.get("exam") ?? "";
   const [exams, setExams] = useState<Exam[]>([]);
   const [selectedExam, setSelectedExam] = useState("");
   const [listState, setListState] = useState("loading");
@@ -17,12 +21,15 @@ export default function ResultsScreen() {
       const { exams } = await dashboardRequest<{ exams: Exam[] }>("exams", { signal });
       if (signal?.aborted) return;
       setExams(exams);
-      setSelectedExam((id) => exams.some((exam) => exam.id === id) ? id : (exams[0]?.id ?? ""));
+      setSelectedExam((id) => {
+        if (requestedExam && exams.some((exam) => exam.id === requestedExam)) return requestedExam;
+        return exams.some((exam) => exam.id === id) ? id : (exams[0]?.id ?? "");
+      });
       setListState("ready");
     } catch (error) {
       if (!signal?.aborted) setListState(error instanceof Error ? error.message : "Không thể tải danh sách đề.");
     }
-  }, []);
+  }, [requestedExam]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -31,9 +38,15 @@ export default function ResultsScreen() {
   }, [loadExams]);
 
   return (
-    <>
+    <div className="section-stack">
       <header className="page-heading">
-        <div><h1>Kết quả &amp; Cảnh báo</h1><p>Theo dõi tiến độ làm bài và rà soát các phiên có cảnh báo.</p></div>
+        <div>
+          <h1>Kết quả &amp; Cảnh báo</h1>
+          <p>Giám sát trực tiếp tiến độ làm bài của thí sinh (tự cập nhật mỗi 5 giây) và rà soát các phiên có cảnh báo.</p>
+        </div>
+        <div className="page-heading-meta">
+          <span className="pill published"><i className="dot" style={{ marginRight: 6 }} />Giám sát trực tiếp · 5s</span>
+        </div>
       </header>
       {listState === "loading" && <p className="panel empty" role="status">Đang tải danh sách đề thi…</p>}
       {listState !== "loading" && listState !== "ready" && <div className="notice error" role="alert">
@@ -42,13 +55,14 @@ export default function ResultsScreen() {
       {listState === "ready" && (!exams.length ?
         <p className="panel empty">Bạn chưa được phân quyền xem đề thi nào.</p> :
         <ExamResults key={selectedExam} examId={selectedExam} exams={exams} onExamChange={setSelectedExam} />)}
-    </>
+    </div>
   );
 }
 
 function ExamResults({ examId, exams, onExamChange }: {
   examId: string; exams: Exam[]; onExamChange: (id: string) => void;
 }) {
+  const toast = useToast();
   const [snapshot, setSnapshot] = useState<{ attempts: Attempt[]; at: string }>();
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
@@ -94,15 +108,10 @@ function ExamResults({ examId, exams, onExamChange }: {
   const flagged = filterResults(attempts, "flagged").length;
   const live = attempts.filter((row) => row.status === "active").length;
   const visible = filterResults(attempts, filter);
-  const selected = visible.find((row) => row.session_id === sessionId) ??
-    visible.find((row) => row.warnings.length) ?? visible[0];
+  const selected = sessionId ? visible.find((row) => row.session_id === sessionId) : undefined;
 
   return (
     <div className="section-stack">
-      <div className="results-meta">
-        <span><i className={error ? "dot warning-dot" : "dot"} />Tự động cập nhật mỗi 5 giây</span>
-        {snapshot && <span>Cập nhật: <time dateTime={snapshot.at}>{formatTime(snapshot.at).slice(11)}</time> (UTC+7)</span>}
-      </div>
       <section className="panel filter-bar" aria-label="Bộ lọc kết quả">
         <label>Đề thi đang xem
           <select value={examId} onChange={(event) => onExamChange(event.target.value)}>
@@ -118,10 +127,13 @@ function ExamResults({ examId, exams, onExamChange }: {
         </label>
         <div className="filter-actions">
           <button className="button secondary" disabled={loading} onClick={() => void refresh()}>
-            <RefreshCw size={16} aria-hidden /> Làm mới
+            <RefreshCw size={16} className={loading ? "spin" : undefined} aria-hidden /> Làm mới
           </button>
           <button className="button secondary" disabled={!visible.length}
-            onClick={() => downloadFile(`ket-qua-${examId}.csv`, buildResultsCsv(visible), "text/csv;charset=utf-8")}>
+            onClick={() => {
+              downloadFile(`ket-qua-${examId}.csv`, buildResultsCsv(visible), "text/csv;charset=utf-8");
+              toast.success(`Đã xuất bảng điểm CSV (${visible.length} phiên).`);
+            }}>
             <Download size={16} aria-hidden /> Xuất CSV
           </button>
         </div>
@@ -138,12 +150,16 @@ function ExamResults({ examId, exams, onExamChange }: {
           <div className="panel kpi"><dt>Phiên có cảnh báo</dt><dd className="review-text">{flagged}</dd></div>
         </dl>
         <section className="panel table-panel" aria-labelledby="attempt-heading">
-          <header className="panel-heading"><h2 id="attempt-heading">Danh sách phiên thi</h2>
-            {visible.length > 0 && <p>Chọn chi tiết để xem căn cứ cảnh báo</p>}
+          <header className="panel-heading">
+            <h2 id="attempt-heading">Danh sách phiên thi</h2>
+            <div className="panel-heading-actions">
+              {snapshot && <span className="pill">Cập nhật: {formatTime(snapshot.at).slice(11)}</span>}
+              {visible.length > 0 && <p>Chọn chi tiết để xem căn cứ cảnh báo</p>}
+            </div>
           </header>
           {visible.length === 0 ? <p className="empty">{
             attempts.length ? "Không có phiên khớp bộ lọc." : "Đề thi này chưa có phiên."
-          }</p> : <div className="table-scroll" tabIndex={0} aria-label="Bảng kết quả phiên thi">
+          }</p> : <div className="table-scroll compact-table" tabIndex={0} aria-label="Bảng kết quả phiên thi">
             <table>
               <thead><tr><th scope="col">Mã thí sinh</th><th scope="col">Trạng thái</th><th scope="col">Điểm bài</th>
                 <th scope="col">Điểm bất thường</th><th scope="col">Giờ chốt (UTC+7)</th><th scope="col">Rà soát</th></tr></thead>
@@ -153,7 +169,16 @@ function ExamResults({ examId, exams, onExamChange }: {
                 <td>{scoreLabel(row)}</td>
                 <td><span className={`pill ${row.anomaly_score ? "review" : ""}`}>{row.anomaly_score} / 4</span></td>
                 <td>{formatTime(row.closed_at)}</td>
-                <td><button className="button table-button" onClick={() => setSessionId(row.session_id)}
+                <td className="cell-actions"><button className={`button table-button ${row.session_id === selected?.session_id ? "is-active" : ""}`} onClick={() => {
+                    if (row.session_id === selected?.session_id) {
+                      setSessionId("");
+                      return;
+                    }
+                    setSessionId(row.session_id);
+                    setTimeout(() => {
+                      document.getElementById("review-detail")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+                    }, 40);
+                  }}
                   aria-pressed={row.session_id === selected?.session_id} aria-controls="review-detail"
                   aria-label={`Chi tiết phiên ${row.session_id} của ${row.student_id}`}>
                   {row.session_id === selected?.session_id ? "Đang xem" : "Chi tiết"}
@@ -162,25 +187,24 @@ function ExamResults({ examId, exams, onExamChange }: {
             </table>
           </div>}
         </section>
-        {selected && <ReviewDetails attempt={selected} onRevoked={() => void refresh()} />}
+        {selected && <ReviewDetails attempt={selected} onClose={() => setSessionId("")} onRevoked={() => void refresh()} />}
       </>}
     </div>
   );
 }
 
-function ReviewDetails({ attempt, onRevoked }: { attempt: Attempt; onRevoked: () => void }) {
+function ReviewDetails({ attempt, onClose, onRevoked }: { attempt: Attempt; onClose: () => void; onRevoked: () => void }) {
+  const toast = useToast();
   const [revoking, setRevoking] = useState(false);
   const [reason, setReason] = useState("");
   const [showRevoke, setShowRevoke] = useState(false);
-  const [revokeError, setRevokeError] = useState("");
 
   async function submitRevoke() {
     if (reason.trim().length < 3) {
-      setRevokeError("Hãy nhập lý do thu hồi ít nhất 3 ký tự.");
+      toast.error("Hãy nhập lý do thu hồi ít nhất 3 ký tự.");
       return;
     }
     setRevoking(true);
-    setRevokeError("");
     try {
       await dashboardRequest(
         `sessions/${encodeURIComponent(attempt.session_id)}/revoke`,
@@ -188,9 +212,10 @@ function ReviewDetails({ attempt, onRevoked }: { attempt: Attempt; onRevoked: ()
       );
       setReason("");
       setShowRevoke(false);
+      toast.success(`Đã thu hồi phiên thi của ${attempt.student_id} và vô hiệu hóa token tức thì.`);
       onRevoked();
     } catch (err) {
-      setRevokeError(err instanceof Error ? err.message : "Không thể thu hồi phiên thi.");
+      toast.error(err instanceof Error ? err.message : "Không thể thu hồi phiên thi.");
     } finally {
       setRevoking(false);
     }
@@ -201,13 +226,16 @@ function ReviewDetails({ attempt, onRevoked }: { attempt: Attempt; onRevoked: ()
       <header className="panel-heading">
         <div><h2 id="review-heading">Chi tiết rà soát phiên <span className="brand-text">{attempt.student_id}</span></h2>
           <p>Mã phiên: {attempt.session_id}{attempt.revoke_reason ? ` · Lý do thu hồi: ${attempt.revoke_reason}` : ""}</p></div>
-        <div className="filter-actions">
+        <div className="panel-heading-actions">
           <span className={`pill ${attempt.anomaly_score ? "review" : ""}`}>Điểm bất thường: {attempt.anomaly_score} / 4</span>
           {attempt.status === "active" && !showRevoke && (
-            <button type="button" className="button secondary" onClick={() => { setShowRevoke(true); setRevokeError(""); }}>
+            <button type="button" className="button secondary table-button" onClick={() => setShowRevoke(true)}>
               <ShieldOff size={15} aria-hidden /> Thu hồi phiên
             </button>
           )}
+          <button type="button" className="button secondary table-button" onClick={onClose} aria-label="Đóng chi tiết phiên">
+            <X size={15} aria-hidden /> Đóng
+          </button>
         </div>
       </header>
       {attempt.status === "active" && showRevoke && (
@@ -224,7 +252,6 @@ function ReviewDetails({ attempt, onRevoked }: { attempt: Attempt; onRevoked: ()
               </button>
             </div>
           </div>
-          {revokeError && <p className="notice error" role="alert" style={{ marginTop: 10 }}>{revokeError}</p>}
         </div>
       )}
       <div className="rule-grid">

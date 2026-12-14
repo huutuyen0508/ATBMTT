@@ -1,10 +1,102 @@
 import { parse } from "csv-parse/sync";
 
+export type ExamStatus = "draft" | "scheduled" | "published" | "closed";
 export type Question = { text: string; choices: string[]; correct_index: number };
 export type ExamInput = {
-  id?: string; title: string; duration_seconds: number; max_attempts?: number; questions: Question[]; student_ids: string[];
+  id?: string;
+  title: string;
+  duration_seconds: number;
+  max_attempts?: number;
+  status?: "draft" | "published";
+  opens_at?: string | null;
+  closes_at?: string | null;
+  questions: Question[];
+  student_ids: string[];
 };
-export type CreatedExam = { id: string; title: string; max_attempts?: number; question_count: number; assigned_students: string[] };
+export type CreatedExam = {
+  id: string;
+  title: string;
+  max_attempts?: number;
+  status?: ExamStatus;
+  effective_status?: ExamStatus;
+  opens_at?: string | null;
+  closes_at?: string | null;
+  question_count: number;
+  assigned_students: string[];
+};
+
+export function toVnDateTimeInput(iso: string | null | undefined): string {
+  if (!iso) return "";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  const vn = new Date(date.getTime() + 7 * 60 * 60 * 1000);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${vn.getUTCFullYear()}-${pad(vn.getUTCMonth() + 1)}-${pad(vn.getUTCDate())}T${pad(vn.getUTCHours())}:${pad(vn.getUTCMinutes())}`;
+}
+
+export function fromVnDateTimeInput(value: string): string | null {
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  const parsed = new Date(`${trimmed}:00+07:00`);
+  if (Number.isNaN(parsed.getTime())) {
+    throw new Error("Định dạng thời gian hẹn lịch không hợp lệ.");
+  }
+  return parsed.toISOString();
+}
+
+export const MIN_CLOSE_OFFSET_MINUTES = 5;
+
+export function addMinutesToVnDateTime(vnLocal: string, minutes: number): string {
+  const iso = fromVnDateTimeInput(vnLocal);
+  if (!iso) return "";
+  const next = new Date(Date.parse(iso) + minutes * 60_000);
+  return toVnDateTimeInput(next.toISOString());
+}
+
+export function validateScheduleWindow(opensLocal: string, closesLocal: string): {
+  opensIso: string | null;
+  closesIso: string | null;
+  minCloseLocal: string;
+  error: string | null;
+} {
+  const oTrim = opensLocal.trim();
+  const cTrim = closesLocal.trim();
+  let opensIso: string | null = null;
+  let closesIso: string | null = null;
+  if (oTrim) {
+    try {
+      opensIso = fromVnDateTimeInput(oTrim);
+    } catch {
+      return { opensIso: null, closesIso: null, minCloseLocal: "", error: "Giờ tự động mở đề không hợp lệ." };
+    }
+  }
+  const minCloseLocal = oTrim ? addMinutesToVnDateTime(oTrim, MIN_CLOSE_OFFSET_MINUTES) : "";
+  if (!cTrim) {
+    return { opensIso, closesIso: null, minCloseLocal, error: null };
+  }
+  if (!opensIso) {
+    return {
+      opensIso: null,
+      closesIso: null,
+      minCloseLocal: "",
+      error: "Phải chọn giờ tự động mở đề trước khi đặt giờ tự động đóng phòng thi.",
+    };
+  }
+  try {
+    closesIso = fromVnDateTimeInput(cTrim);
+  } catch {
+    return { opensIso, closesIso: null, minCloseLocal, error: "Giờ tự động đóng phòng thi không hợp lệ." };
+  }
+  if (closesIso && Date.parse(closesIso) < Date.parse(opensIso) + MIN_CLOSE_OFFSET_MINUTES * 60_000) {
+    return {
+      opensIso,
+      closesIso,
+      minCloseLocal,
+      error: `Giờ tự động đóng phòng thi phải sau giờ mở đề ít nhất ${MIN_CLOSE_OFFSET_MINUTES} phút.`,
+    };
+  }
+  return { opensIso, closesIso, minCloseLocal, error: null };
+}
 
 export const sampleQuestions: Question[] = [
   { text: "HTTPS bảo vệ yếu tố nào?", choices: ["Bí mật và toàn vẹn dữ liệu", "Tốc độ CPU", "Kích thước tệp"], correct_index: 0 },

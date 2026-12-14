@@ -2,13 +2,16 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ClipboardList, FilePlus2, LogOut, Plus, ShieldAlert, ShieldCheck } from "lucide-react";
+import { BookOpen, ClipboardList, FilePlus2, LogOut, ShieldAlert, ShieldCheck, Users } from "lucide-react";
 import { useState } from "react";
 import { dashboardRequest } from "@/lib/client";
+import { ToastProvider } from "./toast-provider";
 
 const pages = [
   { href: "/results", name: "Kết quả & Cảnh báo", Icon: ClipboardList },
+  { href: "/exams", name: "Quản lý đề thi", Icon: BookOpen },
   { href: "/exams/new", name: "Tạo đề thi mới", Icon: FilePlus2 },
+  { href: "/students", name: "Quản lý thí sinh", Icon: Users },
   { href: "/security", name: "Bảo mật & Quyền riêng tư", Icon: ShieldAlert },
 ];
 
@@ -16,6 +19,7 @@ export default function TeacherShell({ children }: { children: React.ReactNode }
   const pathname = usePathname();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+  const activePage = pages.find((item) => item.href === pathname);
 
   async function logout() {
     setPending(true);
@@ -53,13 +57,13 @@ export default function TeacherShell({ children }: { children: React.ReactNode }
       <div className="workspace">
         <header className="topbar">
           <Link className="wordmark" href="/results">ATBMTT Giảng viên</Link>
-          {pathname !== "/exams/new" && <Link href="/exams/new" className="button primary desktop-create">
-            <Plus size={17} aria-hidden />Tạo đề thi
-          </Link>}
+          {activePage && <span className="pill">{activePage.name}</span>}
         </header>
         <main className="page-content" id="main-content" tabIndex={-1}>
-          {error && <p className="notice error" role="alert">{error}</p>}
-          {children}
+          <ToastProvider>
+            {error && <p className="notice error" role="alert">{error}</p>}
+            {children}
+          </ToastProvider>
         </main>
       </div>
     </div>

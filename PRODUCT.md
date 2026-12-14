@@ -22,8 +22,8 @@ ATBMTT là ứng dụng thi trắc nghiệm trực tuyến cho đồ án An toà
 ## Operating Context
 
 - Demo dùng tài khoản và đề giả lập. Android thật là môi trường kiểm chứng bảo vệ màn hình và hành vi chuyển nền.
-- Dashboard hiện có lọc cảnh báo, xuất CSV và tạo đề từ CSV/JSON. Tạo đề có API tương ứng nhưng tài liệu kiến trúc và kế hoạch MVP ban đầu xếp quản trị đề web vào lộ trình sau MVP.
-- iOS, pinning, Play Integrity và xóa tự động thuộc lộ trình sau MVP.
+- Dashboard giảng viên hỗ trợ đầy đủ quản trị ca thi (tạo đề từ Word `.docx` / Excel `.xlsx` / CSV / JSON hoặc soạn trực tiếp, vòng đời đề `Bản nháp → Đang mở thi → Đã đóng`, phân công thí sinh, quản lý/khóa tài khoản thí sinh, giám sát trực tiếp mỗi 5 giây, thu hồi phiên khẩn cấp, xuất CSV, xác minh Audit Log HMAC-SHA256, phân tích thống kê M7–M8 và quản trị GDPR).
+- iOS (`M9`) thuộc lộ trình sau phạm vi đồ án hiện tại.
 
 ## Capabilities and Constraints
 
@@ -38,7 +38,8 @@ ATBMTT là ứng dụng thi trắc nghiệm trực tuyến cho đồ án An toà
 | --- | --- |
 | Đề thi / biến thể | Cấu hình kỳ thi / thứ tự câu hỏi và lựa chọn cố định trong một phiên |
 | Phiên thi | Lượt làm bài do API cấp, có chủ phiên và hạn nộp |
-| Đang thi / Đã nộp / Hết giờ | `active` / `submitted` / `expired` |
+| Đang thi / Đã nộp / Hết giờ / Đã thu hồi | `active` / `submitted` / `expired` / `revoked` |
+| Bản nháp / Chờ mở / Đang mở thi / Đã đóng | Trạng thái hiệu lực ca thi `draft` / `scheduled` / `published` / `closed` theo giờ máy chủ PostgreSQL (`opens_at` / `closes_at`) |
 | Lựa chọn đã lưu / chưa đồng bộ | Có xác nhận từ máy chủ / còn chờ xác nhận |
 | Điểm bài / điểm bất thường | Kết quả chấm bài / số quy tắc R01–R04 được kích hoạt (0–4) |
 | Cảnh báo | Tín hiệu kèm lý do, giá trị quan sát và ngưỡng để giảng viên rà soát |

@@ -13,10 +13,25 @@ CREATE TABLE IF NOT EXISTS exams (
     title text NOT NULL,
     duration_seconds integer NOT NULL CHECK (duration_seconds > 0),
     max_attempts integer NOT NULL DEFAULT 1 CHECK (max_attempts BETWEEN 1 AND 10),
+    status text NOT NULL DEFAULT 'published' CHECK (status IN ('draft', 'published', 'closed')),
+    opens_at timestamptz,
+    closes_at timestamptz,
     privacy_notice_version text NOT NULL,
-    questions jsonb NOT NULL
+    questions jsonb NOT NULL,
+    CONSTRAINT exams_schedule_check CHECK (
+        closes_at IS NULL OR (opens_at IS NOT NULL AND closes_at >= opens_at + interval '5 minutes')
+    )
 );
 ALTER TABLE exams ADD COLUMN IF NOT EXISTS max_attempts integer NOT NULL DEFAULT 1;
+ALTER TABLE exams ADD COLUMN IF NOT EXISTS status text NOT NULL DEFAULT 'published';
+ALTER TABLE exams ADD COLUMN IF NOT EXISTS opens_at timestamptz;
+ALTER TABLE exams ADD COLUMN IF NOT EXISTS closes_at timestamptz;
+ALTER TABLE exams DROP CONSTRAINT IF EXISTS exams_status_check;
+ALTER TABLE exams ADD CONSTRAINT exams_status_check
+    CHECK (status IN ('draft', 'published', 'closed'));
+ALTER TABLE exams DROP CONSTRAINT IF EXISTS exams_schedule_check;
+ALTER TABLE exams ADD CONSTRAINT exams_schedule_check
+    CHECK (closes_at IS NULL OR (opens_at IS NOT NULL AND closes_at >= opens_at + interval '5 minutes'));
 
 CREATE TABLE IF NOT EXISTS exam_access (
     exam_id text REFERENCES exams ON DELETE CASCADE,

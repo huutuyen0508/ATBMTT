@@ -270,8 +270,29 @@ class CreateExam(RequestBody):
     title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
     duration_seconds: int = Field(strict=True, ge=60, le=14400)
     max_attempts: int = Field(default=1, strict=True, ge=1, le=10)
+    status: Literal["draft", "published"] = "published"
+    opens_at: datetime | None = None
+    closes_at: datetime | None = None
     questions: list[ExamQuestionInput] = Field(min_length=1, max_length=100)
     student_ids: list[Identifier] | None = None
+
+
+class UpdateExamRequest(RequestBody):
+    title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+    duration_seconds: int = Field(strict=True, ge=60, le=14400)
+    max_attempts: int = Field(default=1, strict=True, ge=1, le=10)
+    questions: list[ExamQuestionInput] = Field(min_length=1, max_length=100)
+
+
+class UpdateExamAssignmentsRequest(RequestBody):
+    student_ids: list[Identifier]
+
+
+class UpdateExamStatusRequest(RequestBody):
+    status: Literal["draft", "published", "closed"]
+    opens_at: datetime | None = None
+    closes_at: datetime | None = None
+    update_schedule: bool = False
 
 
 NOTICE = {
@@ -452,9 +473,56 @@ def authenticated(
 
 Account = Annotated[dict, Depends(authenticated)]
 EXAM_SCOPE = """
-    SELECT e.id, e.title, e.duration_seconds, e.max_attempts, e.privacy_notice_version
+    SELECT e.id, e.title, e.duration_seconds, e.max_attempts, e.status,
+           e.opens_at, e.closes_at, e.privacy_notice_version
     FROM exams e JOIN exam_access a ON a.exam_id = e.id WHERE a.account_id = %s
 """
+
+
+def _normalize_utc(value: datetime | None) -> datetime | None:
+    if value is None:
+        return None
+    if value.tzinfo is None:
+        return value.replace(tzinfo=UTC)
+    return value.astimezone(UTC)
+
+
+MIN_SCHEDULE_WINDOW = timedelta(minutes=5)
+
+
+def _validate_schedule_window(opens_at: datetime | None, closes_at: datetime | None) -> tuple[datetime | None, datetime | None]:
+    o = _normalize_utc(opens_at)
+    c = _normalize_utc(closes_at)
+    if c is not None and o is None:
+        raise APIError(
+            422,
+            "invalid_request",
+            "Phải chọn giờ tự động mở đề trước khi đặt giờ tự động đóng phòng thi.",
+        )
+    if o is not None and c is not None and c < o + MIN_SCHEDULE_WINDOW:
+        raise APIError(
+            422,
+            "invalid_request",
+            "Giờ tự động đóng phòng thi phải sau giờ mở đề ít nhất 5 phút.",
+        )
+    return o, c
+
+
+def effective_exam_status(
+    status: str,
+    opens_at: datetime | None,
+    closes_at: datetime | None,
+    instant: datetime,
+) -> str:
+    if status == "draft":
+        return "draft"
+    if status == "closed":
+        return "closed"
+    if opens_at is not None and instant < opens_at:
+        return "scheduled"
+    if closes_at is not None and instant >= closes_at:
+        return "closed"
+    return "published"
 
 
 def _issue_token_pair(db, account: dict, *, family_id: UUID | None = None, dev_key: str | None = None) -> dict:
@@ -776,8 +844,24 @@ def change_password(body: ChangePasswordRequest, request: Request, db: DB, accou
 @api.get("/students")
 def list_students(request: Request, db: DB, account: Account):
     require_role(account, "teacher", db=db, request=request, action="students.list_denied")
-    rows = db.execute("SELECT id FROM accounts WHERE role = 'student' ORDER BY id").fetchall()
-    return {"students": [row["id"] for row in rows]}
+    rows = db.execute(
+        """SELECT a.id, a.is_active,
+                  (SELECT count(*)::int FROM sessions s WHERE s.student_id = a.id) AS session_count
+           FROM accounts a
+           WHERE a.role = 'student'
+           ORDER BY a.id""",
+    ).fetchall()
+    return {
+        "students": [row["id"] for row in rows],
+        "accounts": [
+            {
+                "id": row["id"],
+                "is_active": bool(row["is_active"]),
+                "session_count": int(row["session_count"]),
+            }
+            for row in rows
+        ],
+    }
 
 
 @api.post("/students", status_code=201)
@@ -852,9 +936,99 @@ def update_student_status(student_id: Identifier, body: StudentStatusRequest, re
     return {"id": student_id, "is_active": body.is_active}
 
 
+@api.delete("/students/{student_id}")
+def delete_student(student_id: Identifier, request: Request, db: DB, account: Account):
+    require_role(account, "teacher", db=db, request=request, action="student.delete_denied")
+    enforce_anti_replay(
+        request, db, f"delete_student:{student_id}", actor_id=account["id"], actor_role=account["role"],
+    )
+    target = one(
+        db,
+        "SELECT id FROM accounts WHERE id = %s AND role = 'student' FOR UPDATE",
+        (student_id,),
+    )
+    if target is None:
+        not_found()
+    session_count = one(
+        db,
+        "SELECT count(*)::int AS c FROM sessions WHERE student_id = %s",
+        (student_id,),
+    )["c"]
+    if session_count > 0:
+        record_audit(
+            db,
+            action="student.delete_blocked",
+            status_code=409,
+            actor_id=account["id"],
+            actor_role=account["role"],
+            target_type="student",
+            target_id=student_id,
+            client_ip=client_ip_for(request),
+            detail={"session_count": session_count},
+        )
+        raise APIError(
+            409,
+            "student_has_sessions",
+            f"Cannot delete student '{student_id}' because {session_count} exam session(s) exist.",
+        )
+    db.execute("DELETE FROM accounts WHERE id = %s AND role = 'student'", (student_id,))
+    record_audit(
+        db,
+        action="student.deleted",
+        status_code=200,
+        actor_id=account["id"],
+        actor_role=account["role"],
+        target_type="student",
+        target_id=student_id,
+        client_ip=client_ip_for(request),
+    )
+    return {"deleted": True, "student_id": student_id}
+
+
 @api.get("/exams")
 def list_exams(db: DB, account: Account):
-    return {"exams": db.execute(EXAM_SCOPE + " ORDER BY e.id", (account["id"],)).fetchall()}
+    instant = now(db)
+    if account["role"] == "teacher":
+        rows = db.execute(
+            """SELECT e.id, e.title, e.duration_seconds, e.max_attempts, e.status,
+                      e.opens_at, e.closes_at, e.privacy_notice_version,
+                      jsonb_array_length(e.questions) AS question_count,
+                      (SELECT count(*)::int FROM sessions s WHERE s.exam_id = e.id) AS session_count,
+                      (SELECT count(*)::int FROM exam_access ea
+                       JOIN accounts acc ON acc.id = ea.account_id
+                       WHERE ea.exam_id = e.id AND acc.role = 'student') AS assigned_count
+               FROM exams e
+               JOIN exam_access a ON a.exam_id = e.id
+               WHERE a.account_id = %s
+               ORDER BY e.id""",
+            (account["id"],),
+        ).fetchall()
+        enriched = [
+            {**row, "effective_status": effective_exam_status(row["status"], row["opens_at"], row["closes_at"], instant)}
+            for row in rows
+        ]
+        return {"exams": enriched}
+    rows = db.execute(
+        """SELECT e.id, e.title, e.duration_seconds, e.max_attempts, e.status,
+                  e.opens_at, e.closes_at, e.privacy_notice_version
+           FROM exams e
+           JOIN exam_access a ON a.exam_id = e.id
+           WHERE a.account_id = %s
+             AND (
+               (
+                 e.status = 'published'
+                 AND (e.opens_at IS NULL OR %s >= e.opens_at)
+                 AND (e.closes_at IS NULL OR %s < e.closes_at)
+               )
+               OR EXISTS (
+                 SELECT 1 FROM sessions s
+                 WHERE s.exam_id = e.id AND s.student_id = %s AND s.status = 'active'
+               )
+             )
+           ORDER BY e.id""",
+        (account["id"], instant, instant, account["id"]),
+    ).fetchall()
+    return {"exams": rows}
 
 
 @api.post("/exams", status_code=201)
@@ -892,12 +1066,23 @@ def create_exam(body: CreateExam, request: Request, db: DB, account: Account):
             raise APIError(422, "invalid_request", f"Unknown student account(s): {', '.join(missing)}.")
         assigned_students = requested
 
+    opens_at, closes_at = _validate_schedule_window(body.opens_at, body.closes_at)
     exam_id = body.id or f"exam-{uuid4().hex[:8]}"
     try:
         db.execute(
-            """INSERT INTO exams (id, title, duration_seconds, max_attempts, privacy_notice_version, questions)
-               VALUES (%s, %s, %s, %s, 'v1', %s)""",
-            (exam_id, body.title, body.duration_seconds, body.max_attempts, Jsonb(stored_questions)),
+            """INSERT INTO exams
+               (id, title, duration_seconds, max_attempts, status, opens_at, closes_at, privacy_notice_version, questions)
+               VALUES (%s, %s, %s, %s, %s, %s, %s, 'v1', %s)""",
+            (
+                exam_id,
+                body.title,
+                body.duration_seconds,
+                body.max_attempts,
+                body.status,
+                opens_at,
+                closes_at,
+                Jsonb(stored_questions),
+            ),
         )
     except UniqueViolation as error:
         raise APIError(409, "exam_exists", f"Exam '{exam_id}' already exists.") from error
@@ -908,6 +1093,8 @@ def create_exam(body: CreateExam, request: Request, db: DB, account: Account):
                ON CONFLICT DO NOTHING""",
             (exam_id, account_id),
         )
+    instant = now(db)
+    eff = effective_exam_status(body.status, opens_at, closes_at, instant)
     record_audit(
         db,
         action="exam.created",
@@ -920,6 +1107,10 @@ def create_exam(body: CreateExam, request: Request, db: DB, account: Account):
         detail={
             "question_count": len(stored_questions),
             "max_attempts": body.max_attempts,
+            "status": body.status,
+            "effective_status": eff,
+            "opens_at": opens_at.isoformat() if opens_at else None,
+            "closes_at": closes_at.isoformat() if closes_at else None,
             "assigned_count": len(assigned_students),
         },
     )
@@ -928,6 +1119,10 @@ def create_exam(body: CreateExam, request: Request, db: DB, account: Account):
         "title": body.title,
         "duration_seconds": body.duration_seconds,
         "max_attempts": body.max_attempts,
+        "status": body.status,
+        "effective_status": eff,
+        "opens_at": opens_at,
+        "closes_at": closes_at,
         "privacy_notice_version": "v1",
         "question_count": len(stored_questions),
         "assigned_students": assigned_students,
@@ -944,7 +1139,349 @@ def scoped_exam(db, account, exam_id):
 @api.get("/exams/{exam_id}")
 def exam_detail(exam_id: Identifier, db: DB, account: Account):
     exam = scoped_exam(db, account, exam_id)
-    return {**exam, "privacy_notice": {"version": exam["privacy_notice_version"], **NOTICE}}
+    instant = now(db)
+    eff = effective_exam_status(exam["status"], exam["opens_at"], exam["closes_at"], instant)
+    if account["role"] == "student" and eff in ("draft", "scheduled"):
+        not_found()
+    return {**exam, "effective_status": eff, "privacy_notice": {"version": exam["privacy_notice_version"], **NOTICE}}
+
+
+@api.get("/exams/{exam_id}/manage")
+def exam_manage_detail(exam_id: Identifier, request: Request, db: DB, account: Account):
+    require_role(account, "teacher", db=db, request=request, action="exam.manage_denied")
+    scoped_exam(db, account, exam_id)
+    instant = now(db)
+    row = one(
+        db,
+        """SELECT id, title, duration_seconds, max_attempts, status, opens_at, closes_at, privacy_notice_version, questions
+           FROM exams WHERE id = %s""",
+        (exam_id,),
+    )
+    if row is None:
+        not_found()
+    assigned_rows = db.execute(
+        """SELECT ea.account_id FROM exam_access ea
+           JOIN accounts acc ON acc.id = ea.account_id
+           WHERE ea.exam_id = %s AND acc.role = 'student'
+           ORDER BY ea.account_id""",
+        (exam_id,),
+    ).fetchall()
+    session_count = one(db, "SELECT count(*)::int AS c FROM sessions WHERE exam_id = %s", (exam_id,))["c"]
+    questions = []
+    for item in row["questions"]:
+        choices = item["choices"]
+        correct_index = next(
+            (idx for idx, choice in enumerate(choices) if choice["id"] == item["correct_choice_id"]),
+            0,
+        )
+        questions.append({
+            "id": item["id"],
+            "text": item["text"],
+            "choices": [choice["text"] for choice in choices],
+            "correct_index": correct_index,
+        })
+    return {
+        "id": row["id"],
+        "title": row["title"],
+        "duration_seconds": row["duration_seconds"],
+        "max_attempts": row["max_attempts"],
+        "status": row["status"],
+        "effective_status": effective_exam_status(row["status"], row["opens_at"], row["closes_at"], instant),
+        "opens_at": row["opens_at"],
+        "closes_at": row["closes_at"],
+        "privacy_notice_version": row["privacy_notice_version"],
+        "question_count": len(questions),
+        "session_count": session_count,
+        "assigned_students": [r["account_id"] for r in assigned_rows],
+        "questions": questions,
+    }
+
+
+@api.patch("/exams/{exam_id}/status")
+def update_exam_status(
+    exam_id: Identifier,
+    body: UpdateExamStatusRequest,
+    request: Request,
+    db: DB,
+    account: Account,
+):
+    require_role(account, "teacher", db=db, request=request, action="exam.status_denied")
+    enforce_anti_replay(
+        request, db, f"exam_status:{exam_id}", actor_id=account["id"], actor_role=account["role"],
+    )
+    scoped_exam(db, account, exam_id)
+    locked = one(db, "SELECT id, status, opens_at, closes_at FROM exams WHERE id = %s FOR UPDATE", (exam_id,))
+    if locked is None:
+        not_found()
+    if body.status == "draft":
+        session_count = one(db, "SELECT count(*)::int AS c FROM sessions WHERE exam_id = %s", (exam_id,))["c"]
+        if session_count > 0:
+            raise APIError(
+                409,
+                "exam_has_sessions",
+                "Cannot revert an exam to draft after student sessions have been opened.",
+            )
+    instant = now(db)
+    if body.update_schedule:
+        next_opens, next_closes = _validate_schedule_window(body.opens_at, body.closes_at)
+    else:
+        next_opens, next_closes = locked["opens_at"], locked["closes_at"]
+        # Manual "Phát ngay" clears any future open gate or expired close gate so exam opens immediately.
+        if body.status == "published":
+            if next_opens is not None and instant < next_opens:
+                next_opens = None
+                next_closes = None
+            if next_closes is not None and instant >= next_closes:
+                next_closes = None
+            if next_opens is None:
+                next_closes = None
+
+    prev_status = locked["status"]
+    db.execute(
+        "UPDATE exams SET status = %s, opens_at = %s, closes_at = %s WHERE id = %s",
+        (body.status, next_opens, next_closes, exam_id),
+    )
+    eff = effective_exam_status(body.status, next_opens, next_closes, instant)
+    record_audit(
+        db,
+        action="exam.status_changed",
+        status_code=200,
+        actor_id=account["id"],
+        actor_role=account["role"],
+        target_type="exam",
+        target_id=exam_id,
+        client_ip=client_ip_for(request),
+        detail={
+            "from": prev_status,
+            "to": body.status,
+            "effective_status": eff,
+            "opens_at": next_opens.isoformat() if next_opens else None,
+            "closes_at": next_closes.isoformat() if next_closes else None,
+        },
+    )
+    return {
+        "id": exam_id,
+        "status": body.status,
+        "effective_status": eff,
+        "opens_at": next_opens,
+        "closes_at": next_closes,
+    }
+
+
+@api.put("/exams/{exam_id}")
+def update_exam(
+    exam_id: Identifier,
+    body: UpdateExamRequest,
+    request: Request,
+    db: DB,
+    account: Account,
+):
+    require_role(account, "teacher", db=db, request=request, action="exam.update_denied")
+    enforce_anti_replay(
+        request, db, f"update_exam:{exam_id}", actor_id=account["id"], actor_role=account["role"],
+    )
+    scoped_exam(db, account, exam_id)
+    locked = one(
+        db,
+        """SELECT id, title, duration_seconds, max_attempts, status, opens_at, closes_at,
+                  privacy_notice_version, questions
+           FROM exams WHERE id = %s FOR UPDATE""",
+        (exam_id,),
+    )
+    if locked is None:
+        not_found()
+    session_count = one(db, "SELECT count(*)::int AS c FROM sessions WHERE exam_id = %s", (exam_id,))["c"]
+    if session_count > 0:
+        record_audit(
+            db,
+            action="exam.update_blocked",
+            status_code=409,
+            actor_id=account["id"],
+            actor_role=account["role"],
+            target_type="exam",
+            target_id=exam_id,
+            client_ip=client_ip_for(request),
+            detail={"session_count": session_count},
+        )
+        raise APIError(
+            409,
+            "exam_has_sessions",
+            f"Cannot edit exam '{exam_id}' because {session_count} student session(s) already exist.",
+        )
+
+    stored_questions = []
+    public_questions = []
+    for idx, item in enumerate(body.questions, start=1):
+        if item.correct_index >= len(item.choices):
+            raise APIError(422, "invalid_request", f"Question {idx} has an out-of-range correct_index.")
+        options = [{"id": str(uuid4()), "text": label} for label in item.choices]
+        stored_questions.append({
+            "id": f"q{idx}",
+            "text": item.text,
+            "choices": options,
+            "correct_choice_id": options[item.correct_index]["id"],
+        })
+        public_questions.append({
+            "id": f"q{idx}",
+            "text": item.text,
+            "choices": list(item.choices),
+            "correct_index": item.correct_index,
+        })
+
+    existing_signature = [
+        (
+            item["text"],
+            [choice["text"] for choice in item["choices"]],
+            next(
+                (idx for idx, choice in enumerate(item["choices"]) if choice["id"] == item["correct_choice_id"]),
+                0,
+            ),
+        )
+        for item in locked["questions"]
+    ]
+    incoming_signature = [(q["text"], q["choices"], q["correct_index"]) for q in public_questions]
+    changed = not (
+        locked["title"] == body.title
+        and locked["duration_seconds"] == body.duration_seconds
+        and locked["max_attempts"] == body.max_attempts
+        and existing_signature == incoming_signature
+    )
+
+    if changed:
+        db.execute(
+            """UPDATE exams
+               SET title = %s, duration_seconds = %s, max_attempts = %s, questions = %s
+               WHERE id = %s""",
+            (body.title, body.duration_seconds, body.max_attempts, Jsonb(stored_questions), exam_id),
+        )
+    assigned_rows = db.execute(
+        """SELECT ea.account_id FROM exam_access ea
+           JOIN accounts acc ON acc.id = ea.account_id
+           WHERE ea.exam_id = %s AND acc.role = 'student'
+           ORDER BY ea.account_id""",
+        (exam_id,),
+    ).fetchall()
+    instant = now(db)
+    if changed:
+        record_audit(
+            db,
+            action="exam.updated",
+            status_code=200,
+            actor_id=account["id"],
+            actor_role=account["role"],
+            target_type="exam",
+            target_id=exam_id,
+            client_ip=client_ip_for(request),
+            detail={
+                "question_count": len(stored_questions),
+                "duration_seconds": body.duration_seconds,
+                "max_attempts": body.max_attempts,
+            },
+        )
+    return {
+        "id": exam_id,
+        "title": body.title,
+        "duration_seconds": body.duration_seconds,
+        "max_attempts": body.max_attempts,
+        "status": locked["status"],
+        "effective_status": effective_exam_status(locked["status"], locked["opens_at"], locked["closes_at"], instant),
+        "opens_at": locked["opens_at"],
+        "closes_at": locked["closes_at"],
+        "privacy_notice_version": locked["privacy_notice_version"],
+        "question_count": len(public_questions),
+        "session_count": 0,
+        "assigned_students": [r["account_id"] for r in assigned_rows],
+        "questions": public_questions,
+        "changed": changed,
+    }
+
+
+@api.put("/exams/{exam_id}/assignments")
+def update_exam_assignments(
+    exam_id: Identifier,
+    body: UpdateExamAssignmentsRequest,
+    request: Request,
+    db: DB,
+    account: Account,
+):
+    require_role(account, "teacher", db=db, request=request, action="exam.assign_denied")
+    enforce_anti_replay(
+        request, db, f"assign_exam:{exam_id}", actor_id=account["id"], actor_role=account["role"],
+    )
+    scoped_exam(db, account, exam_id)
+    requested = list(dict.fromkeys(body.student_ids))
+    if requested:
+        existing = {
+            row["id"]
+            for row in db.execute(
+                "SELECT id FROM accounts WHERE role = 'student' AND id = ANY(%s)", (requested,),
+            ).fetchall()
+        }
+        missing = [student_id for student_id in requested if student_id not in existing]
+        if missing:
+            raise APIError(422, "invalid_request", f"Unknown student account(s): {', '.join(missing)}.")
+    db.execute(
+        """DELETE FROM exam_access
+           WHERE exam_id = %s
+             AND account_id IN (SELECT id FROM accounts WHERE role = 'student')""",
+        (exam_id,),
+    )
+    for student_id in requested:
+        db.execute(
+            """INSERT INTO exam_access (exam_id, account_id) VALUES (%s, %s)
+               ON CONFLICT DO NOTHING""",
+            (exam_id, student_id),
+        )
+    record_audit(
+        db,
+        action="exam.assignments_updated",
+        status_code=200,
+        actor_id=account["id"],
+        actor_role=account["role"],
+        target_type="exam",
+        target_id=exam_id,
+        client_ip=client_ip_for(request),
+        detail={"assigned_count": len(requested)},
+    )
+    return {"exam_id": exam_id, "assigned_students": requested}
+
+
+@api.delete("/exams/{exam_id}")
+def delete_exam(exam_id: Identifier, request: Request, db: DB, account: Account):
+    require_role(account, "teacher", db=db, request=request, action="exam.delete_denied")
+    enforce_anti_replay(
+        request, db, f"delete_exam:{exam_id}", actor_id=account["id"], actor_role=account["role"],
+    )
+    scoped_exam(db, account, exam_id)
+    locked = one(db, "SELECT id FROM exams WHERE id = %s FOR UPDATE", (exam_id,))
+    if locked is None:
+        not_found()
+    session_count = one(db, "SELECT count(*)::int AS c FROM sessions WHERE exam_id = %s", (exam_id,))["c"]
+    if session_count > 0:
+        record_audit(
+            db,
+            action="exam.delete_blocked_has_sessions",
+            status_code=409,
+            actor_id=account["id"],
+            actor_role=account["role"],
+            target_type="exam",
+            target_id=exam_id,
+            client_ip=client_ip_for(request),
+            detail={"session_count": session_count},
+        )
+        raise APIError(409, "exam_has_sessions", "Cannot delete an exam that already has student sessions.")
+    db.execute("DELETE FROM exams WHERE id = %s", (exam_id,))
+    record_audit(
+        db,
+        action="exam.deleted",
+        status_code=200,
+        actor_id=account["id"],
+        actor_role=account["role"],
+        target_type="exam",
+        target_id=exam_id,
+        client_ip=client_ip_for(request),
+    )
+    return {"deleted": True, "exam_id": exam_id}
 
 
 def saved_answers(db, session):
@@ -1053,6 +1590,21 @@ def open_session(exam_id: Identifier, body: OpenSession, request: Request, db: D
                 "active_account_session",
                 "This account already has an active session for this exam on another device.",
             )
+
+    eff_status = effective_exam_status(exam["status"], exam["opens_at"], exam["closes_at"], instant)
+    if eff_status != "published":
+        record_audit(
+            db,
+            action="session.exam_not_open",
+            status_code=403,
+            actor_id=account["id"],
+            actor_role=account["role"],
+            target_type="exam",
+            target_id=exam_id,
+            client_ip=client_ip_for(request),
+            detail={"exam_status": exam["status"], "effective_status": eff_status},
+        )
+        raise APIError(403, "exam_not_open", "This exam is not currently open for new sessions.")
 
     existing_device = one(
         db,

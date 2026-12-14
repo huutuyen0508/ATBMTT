@@ -29,7 +29,11 @@ test("routes a teacher through TLS-backed login, result filtering, CSV export an
   ]));
   await expect(page.getByRole("row", { name: /student1/ })).toContainText("0/2");
   await expect(page.getByRole("row", { name: /student2/ })).toContainText("Đang thi");
+  await expect(page.getByText("Rời ứng dụng trong phiên thi")).toHaveCount(0);
+  await page.getByRole("button", { name: /Chi tiết phiên s1/ }).click();
   await expect(page.getByText("Rời ứng dụng trong phiên thi")).toBeVisible();
+  await page.getByRole("button", { name: "Đóng chi tiết phiên" }).click();
+  await expect(page.getByText("Rời ứng dụng trong phiên thi")).toHaveCount(0);
   await capture(page, "results");
 
   await page.getByLabel("Lọc theo cảnh báo").selectOption("flagged");
@@ -73,7 +77,7 @@ test("keeps the exam form blocked after a roster failure and sends the explicit 
   const body = (await submit).postDataJSON();
   expect(body.student_ids).toEqual(["student1"]);
   expect(body.max_attempts).toBe(2);
-  await expect(page.getByRole("status")).toContainText("2 câu · 1 thí sinh");
+  await expect(page.getByLabel("Thông báo hệ thống").getByRole("status")).toContainText("2 câu · 1 thí sinh");
 });
 
 test("rejects a cross-origin write before contacting the upstream", async ({ request }) => {
@@ -101,4 +105,102 @@ test("displays audit hash-chain verification, analytics, GDPR retention, and eme
   await page.getByLabel("Lý do thu hồi phiên khẩn cấp").fill("Vi phạm quy chế phòng thi");
   await page.getByRole("button", { name: "Xác nhận thu hồi" }).click();
   await expect(page.getByRole("row", { name: /student2/ })).toContainText("Đã thu hồi");
+});
+
+test("supports Word (.docx) import, inline question authoring, exam management, and student account lifecycle", async ({ page }) => {
+  await page.goto("/login");
+  await login(page, "teacher");
+  await expect(page).toHaveURL(/\/results$/);
+
+  // 1. Download real Word template, upload it, and add a 4th question directly on web
+  await page.getByRole("link", { name: "Tạo đề thi mới" }).click();
+  const docxDownloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Mẫu Word" }).click();
+  const docxDownload = await docxDownloadPromise;
+  const docxPath = await docxDownload.path();
+  expect(docxPath).toBeTruthy();
+
+  await page.locator('input[type="file"]').setInputFiles({
+    name: "de-mau.docx",
+    mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    buffer: await readFile(docxPath!),
+  });
+  await expect(page.getByText("3 câu hỏi", { exact: true })).toBeVisible();
+  await expect(page.getByLabel("Thông báo hệ thống")).toContainText('Đã nhập 3 câu hỏi từ "de-mau.docx"');
+  await page.getByRole("button", { name: "Đóng thông báo" }).first().click();
+  await expect(page.getByText(/FLAG_SECURE/)).toBeVisible();
+
+  await page.getByRole("button", { name: "Thêm câu hỏi" }).click();
+  await page.getByLabel("Nội dung câu hỏi").fill("Chuỗi băm Audit Log dùng thuật toán nào?");
+  await page.getByLabel("Lựa chọn A", { exact: true }).fill("HMAC-SHA256");
+  await page.getByLabel("Lựa chọn B", { exact: true }).fill("MD5");
+  await page.getByRole("button", { name: "Lưu câu hỏi" }).click();
+  await expect(page.getByText("4 câu hỏi")).toBeVisible();
+
+  // Verify schedule UX guardrails: close time is locked until open time is chosen, and requires >= +5 minutes
+  await page.getByRole("button", { name: "Hẹn giờ mở tự động" }).click();
+  const closesInput = page.locator("#create-closes-at");
+  await expect(closesInput).toBeDisabled();
+  await page.getByLabel("Giờ tự động mở đề (UTC+7)").fill("2026-12-20T08:00");
+  await expect(closesInput).toBeEnabled();
+  await expect(closesInput).toHaveAttribute("min", "2026-12-20T08:05");
+  await closesInput.fill("2026-12-20T08:02");
+  await expect(page.getByRole("main").getByRole("alert")).toContainText("ít nhất 5 phút");
+  await expect(page.getByRole("button", { name: "Tạo đề thi" })).toBeDisabled();
+  await page.getByRole("button", { name: "+5 phút" }).click();
+  await expect(closesInput).toHaveValue("2026-12-20T08:05");
+  await expect(page.getByRole("button", { name: "Tạo đề thi" })).toBeEnabled();
+
+  // 2. Manage exams: publish draft exam, close, edit unused exam content/questions, verify locked edit/delete, delete unused exam
+  await page.getByRole("link", { name: "Quản lý đề thi" }).click();
+  await expect(page).toHaveURL(/\/exams$/);
+  await page.getByRole("button", { name: "Phát đề de-moi" }).click();
+  await expect(page.getByRole("row", { name: /de-moi/ })).toContainText("Đang mở thi");
+  await page.getByRole("button", { name: "Đóng đề de-moi" }).click();
+  await expect(page.getByRole("row", { name: /de-moi/ })).toContainText("Đã đóng");
+
+  // Edit unused exam (0 sessions): Save stays disabled until something changes, then update title and add a 3rd question
+  await page.getByRole("button", { name: "Xem đề de-moi" }).click();
+  await page.getByRole("button", { name: "Chỉnh sửa đề thi" }).click();
+  await expect(page.getByRole("button", { name: "Lưu thay đổi" })).toBeDisabled();
+  await page.getByLabel("Tên đề thi", { exact: true }).fill("Đề thi đã chỉnh sửa");
+  await expect(page.getByRole("button", { name: "Lưu thay đổi" })).toBeEnabled();
+  await page.getByRole("button", { name: "Thêm câu hỏi" }).click();
+  await page.getByLabel("Nội dung câu hỏi").fill("Argon2id dùng để băm gì?");
+  await page.getByLabel("Lựa chọn A", { exact: true }).fill("Mật khẩu");
+  await page.getByLabel("Lựa chọn B", { exact: true }).fill("Hình ảnh");
+  await page.getByRole("button", { name: "Lưu câu hỏi" }).click();
+  await page.getByRole("button", { name: "Lưu thay đổi" }).click();
+  await expect(page.getByRole("row", { name: /de-moi/ })).toContainText("Đề thi đã chỉnh sửa");
+  await expect(page.getByText("Argon2id dùng để băm gì?")).toBeVisible();
+
+  // Inspect exam with existing sessions: locked from content edit and deletion
+  await page.getByRole("button", { name: "Xem đề ky-thi" }).click();
+  await expect(page.getByText("Ed25519 dùng để làm gì?")).toBeVisible();
+  await expect(page.getByText("Khóa sửa nội dung")).toBeVisible();
+  await page.getByRole("button", { name: "Xóa đề ky-thi" }).click();
+  await expect(page.getByRole("main").getByRole("alert")).toContainText("Không thể xóa đề");
+  await page.getByRole("button", { name: "Xóa đề de-moi" }).click();
+  await page.getByRole("button", { name: "Xác nhận xóa đề de-moi" }).click();
+  await expect(page.getByLabel("Thông báo hệ thống")).toContainText("Đã xóa đề thi");
+
+  // 3. Manage student accounts: create new student, lock/unlock, verify locked delete on student1, delete unused sv2026_01
+  await page.getByRole("link", { name: "Quản lý thí sinh" }).click();
+  await expect(page).toHaveURL(/\/students$/);
+  await page.getByLabel("Mã thí sinh", { exact: true }).fill("sv2026_01");
+  await page.getByLabel("Mật khẩu khởi tạo").fill("Atbmtt@2026!");
+  await page.getByRole("button", { name: "Tạo thí sinh" }).click();
+  await expect(page.getByRole("row", { name: /sv2026_01/ })).toBeVisible();
+
+  await page.getByRole("button", { name: "Khóa tài khoản student2" }).click();
+  await expect(page.getByRole("row", { name: /student2/ })).toContainText("Đã khóa");
+  await page.getByRole("button", { name: "Mở khóa tài khoản student2" }).click();
+  await expect(page.getByRole("row", { name: /student2/ })).toContainText("Đang hoạt động");
+
+  await page.getByRole("button", { name: "Xóa thí sinh student1" }).click();
+  await expect(page.getByLabel("Thông báo hệ thống")).toContainText("Không thể xóa tài khoản");
+  await page.getByRole("button", { name: "Xóa thí sinh sv2026_01" }).click();
+  await page.getByRole("button", { name: "Xác nhận xóa thí sinh sv2026_01" }).click();
+  await expect(page.getByLabel("Thông báo hệ thống")).toContainText('Đã xóa tài khoản thí sinh "sv2026_01"');
+  await expect(page.getByRole("row", { name: /sv2026_01/ })).toHaveCount(0);
 });

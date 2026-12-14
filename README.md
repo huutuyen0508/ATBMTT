@@ -39,6 +39,12 @@ Dashboard mở tại `https://localhost:8501` trên máy chạy Compose. Đăng 
 docker compose cp gateway:/trust/root.crt ./demo-root.crt
 ```
 
+(Tùy chọn) Để nạp sẵn bộ dữ liệu demo ATBMTT đầy đủ (3 đề thi gồm 1 đề đã có 15 phiên thi, 16 thí sinh `sv01..sv16`, cảnh báo R01–R04 và dữ liệu phân tích M7–M8 giống môi trường thuyết trình):
+
+```powershell
+docker compose exec api python -m backend.seed_demo_analytics
+```
+
 Để đối chiếu với dashboard Streamlit, chạy `docker compose --profile legacy-dashboard up -d dashboard` và mở `http://localhost:8502`.
 
 Bản Flutter debug nhận chứng chỉ CA demo qua tham số build và xác minh tên/IP của máy chủ. Dùng tên/IP trùng `DEMO_HOST`. Mỗi thí sinh dùng tài khoản và thiết bị riêng khi kiểm chứng hai phiên đồng thời.
