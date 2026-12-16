@@ -261,6 +261,27 @@ export async function POST(request: NextRequest, { params }: Context) {
     return authenticatedCall(request, "POST", "/privacy/retention/run", { withReplay: true });
   }
 
+  if (segments.length === 2 && area === "receipts" && second === "verify") {
+    let body: { receipt?: unknown; receipt_signature?: unknown };
+    try {
+      body = await request.json();
+    } catch {
+      return errorResponse(400, "Dữ liệu biên lai JSON không hợp lệ.");
+    }
+    if (
+      !body?.receipt ||
+      typeof body.receipt !== "object" ||
+      Array.isArray(body.receipt) ||
+      typeof body.receipt_signature !== "string" ||
+      body.receipt_signature.trim().length < 32
+    ) {
+      return errorResponse(400, "Biên lai cần chứa đủ trường receipt (đối tượng JSON) và receipt_signature (chữ ký Ed25519).");
+    }
+    return authenticatedCall(request, "POST", "/receipts/verify", {
+      data: { receipt: body.receipt, receipt_signature: body.receipt_signature.trim() },
+    });
+  }
+
   if (segments.length === 3 && area === "sessions" && second && third === "revoke") {
     let body: { reason?: unknown };
     try {

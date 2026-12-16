@@ -105,5 +105,16 @@ Round 4 Exam Lifecycle & Unified Teacher Dashboard Polish (2026-12-14):
 - Docs synchronized: `docs/API_CONTRACT.md`, `docs/UI_ARCHITECTURE.md`, `PRODUCT.md`.
 - Verification: `ruff` + `bandit -ll` (0 Medium/High), PostgreSQL 17 `pytest backend dashboard -v` (**27/27 PASS, 0 skipped**), `web` `npm test` (**6/6 PASS**), `tsc --noEmit` (0 errors), `next build`, Playwright E2E (**5/5 PASS**, including 390px mobile zero-overflow, collapsed-by-default `/results` detail + Close button, and draft→publish→close flow), and live Docker Compose HTTPS verification.
 
-Remaining manual sign-off task (physical Android phone):
-- Install LAN-built `app-release.apk` on a real Android phone to capture `AC-02` (`FLAG_SECURE` screenshot block), `AC-03` (offline queue sync), and `AC-04` (background/split-screen warning event).
+Round 5 Final Security Polish & Live Verification (2026-12-15):
+- Web `/security` & BFF: Fixed `question_timing_zscores` field mismatch (`fast_outliers` vs `outliers`) in `web/app/(teacher)/security/security-screen.tsx` and added `fast_outliers` coverage to `web/tests/fixture-server.mjs` + `web/tests/dashboard.spec.ts`; added Ed25519 Signed Score Receipt verification proxy (`POST /api/dashboard/receipts/verify`) and teacher verification form on `/security` (detects both authentic and tampered receipts).
+- Mobile Android (`mobile/`):
+  - Displayed Ed25519 Signed Score Receipt card (`answers_sha256`, truncated `Ed25519` signature, and one-click JSON clipboard copy) on the exam result screen (`mobile/lib/exam_ui.dart`) with widget test coverage (`mobile/test/widget_test.dart`).
+  - Upgraded Certificate Pinning (`mobile/lib/api.dart`) to enforce SHA-256 leaf pinning **during the TLS handshake** via `SecurityContext(withTrustedRoots: false)` + `badCertificateCallback` (verifying host, certificate validity window, and SHA-256 pin before any HTTP headers/credentials leave the client, eliminating first-request credential leakage against rogue CAs), backed by a live `HttpServer.bindSecure` test in `mobile/test/pin_config_test.dart` proving `0` HTTP requests reach a mismatched-pin server while primary and backup pins succeed.
+- Live Verification (2026-12-15):
+  - Backend & Dashboard: `ruff check` OK, `bandit -ll` **0 Medium / 0 High**, PostgreSQL 17 `pytest backend dashboard -v` **27/27 PASS (0 skipped, 27.02s)**.
+  - Web Dashboard: `npm test` **6/6 PASS**, `tsc --noEmit` **0 errors**, `npm run build` OK, Playwright E2E **5/5 PASS (14.0s)** (including `fast_outliers` Z-score table and authentic/tampered Ed25519 receipt verification).
+  - Mobile Flutter: `flutter analyze --no-pub` **0 issues (7.8s)**, `flutter test --no-pub` **10/10 PASS** (1 env-gated skip).
+  - Live Docker Compose (`db`, `api`, `gateway`, `web`): `tests/test_acceptance.py` **4/4 OK (5.78s)**, `tests/demo_security_scenarios.py` **9/9 PASS** (`audit_logs` hash-chain `valid=True`, 225 entries), live HTTPS probe on `https://localhost:8501/security` confirmed HTTP 200, receipt verification UI present, `atbmtt-mat-ma-hoc` analytics returning `12` Z-score questions with `fast_outliers`, and `POST /api/dashboard/receipts/verify` returning `{"valid": true}` for an authentic Ed25519 receipt and `{"valid": false}` for a tampered score.
+
+Remaining manual sign-off task (Android Emulator / physical Android phone):
+- Capture visual sign-off screenshots on Android Emulator (`Pixel_7`) or a physical Android phone for `AC-02` (`FLAG_SECURE` via `dumpsys window` / OS screenshot block), `AC-03` (offline queue sync), and `AC-04` (background/split-screen warning event).

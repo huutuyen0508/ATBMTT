@@ -97,6 +97,25 @@ void main() {
       expect(find.text('Đã nộp bài thành công'), findsOneWidget);
       expect(find.text('0 / 2 điểm'), findsOneWidget);
       expect(find.text('15:05:00\n07/12/2026 (UTC+7)'), findsOneWidget);
+      expect(find.text('Biên lai điểm ký số (Ed25519)'), findsOneWidget);
+
+      String? copiedText;
+      messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copiedText = (call.arguments as Map)['text'] as String?;
+        }
+        return null;
+      });
+      addTearDown(
+        () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+      );
+      final copyBtn = find.text('Sao chép biên lai JSON');
+      await tester.ensureVisible(copyBtn);
+      await tester.tap(copyBtn);
+      await tester.pumpAndSettle();
+      expect(copiedText, contains('"receipt_signature"'));
+      expect(copiedText, contains('"answers_sha256"'));
+
       await tester.tap(find.text('Về danh sách đề'));
       await tester.pumpAndSettle();
       expect(find.text('Xem thông tin đề'), findsOneWidget);
@@ -172,6 +191,20 @@ class _ExamFixture implements ExamApi {
           'score': 0,
           'total_questions': 2,
           'closed_at': '2026-12-07T08:05:00Z',
+          'receipt': {
+            'session_id': 'session',
+            'exam_id': 'mock-exam',
+            'student_id': 'student1',
+            'attempt_number': 1,
+            'status': 'submitted',
+            'score': 0,
+            'total_questions': 2,
+            'closed_at': '2026-12-07T08:05:00Z',
+            'answers_sha256':
+                '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
+          },
+          'receipt_signature':
+              'ed25519_mock_signature_0123456789abcdef0123456789abcdef',
         };
       default:
         throw StateError('Unexpected request: $method $path');

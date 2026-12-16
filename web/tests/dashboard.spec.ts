@@ -96,8 +96,37 @@ test("displays audit hash-chain verification, analytics, GDPR retention, and eme
   await expect(page).toHaveURL(/\/security$/);
   await expect(page.getByText("HMAC-SHA256 hợp lệ")).toBeVisible();
   await expect(page.getByText("auth.login_succeeded")).toBeVisible();
+  await expect(page.getByRole("row", { name: /q1.*student1.*-3\.48/ })).toBeVisible();
+
+  const validReceipt = {
+    receipt: {
+      session_id: "s1",
+      exam_id: "ky-thi",
+      student_id: "student1",
+      attempt_number: 1,
+      status: "submitted",
+      score: 0,
+      total_questions: 2,
+      closed_at: "2026-12-10T08:30:00Z",
+      answers_sha256: "a".repeat(64),
+    },
+    receipt_signature: "ed25519_fixture_valid_signature_000000000000000000000000",
+  };
+  const receiptBox = page.getByLabel(/Nội dung biên lai JSON/);
+  await receiptBox.fill(JSON.stringify(validReceipt));
+  await page.getByRole("button", { name: "Xác minh chữ ký Ed25519" }).click();
+  await expect(page.getByText(/Chữ ký Ed25519 hợp lệ — Điểm số và mã băm bài làm nguyên vẹn/)).toBeVisible();
+
+  const tamperedReceipt = {
+    ...validReceipt,
+    receipt: { ...validReceipt.receipt, score: 2 },
+  };
+  await receiptBox.fill(JSON.stringify(tamperedReceipt));
+  await page.getByRole("button", { name: "Xác minh chữ ký Ed25519" }).click();
+  await expect(page.getByText(/Chữ ký Ed25519 không hợp lệ — Biên lai đã bị sửa đổi/)).toBeVisible();
+
   await page.getByRole("button", { name: "Chạy dọn dữ liệu quá hạn ngay" }).click();
-  await expect(page.getByRole("status")).toContainText("2 sự kiện (>14 ngày), 1 phiên (>30 ngày)");
+  await expect(page.getByLabel("Thông báo hệ thống")).toContainText("2 sự kiện (>14 ngày), 1 phiên (>30 ngày)");
 
   await page.getByRole("link", { name: "Kết quả & Cảnh báo" }).click();
   await page.getByRole("button", { name: /Chi tiết phiên s2/ }).click();

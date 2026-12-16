@@ -169,6 +169,11 @@ String _closingTime(Object? value) {
       '\n${two(vn.day)}/${two(vn.month)}/${vn.year} (UTC+7)';
 }
 
+String _shortDigest(String value) {
+  if (value.length <= 22) return value;
+  return '${value.substring(0, 12)}…${value.substring(value.length - 8)}';
+}
+
 extension on _ExamScreenState {
   Widget _buildScreen(BuildContext context) {
     final hasResult = result != null;
@@ -907,6 +912,15 @@ extension on _ExamScreenState {
     final expired = result!['status'] == 'expired';
     final text = Theme.of(context).textTheme;
 
+    final receipt = result!['receipt'] is Map
+        ? Map<String, dynamic>.from(result!['receipt'] as Map)
+        : null;
+    final receiptSignature = result!['receipt_signature'] as String?;
+    final hasSignedReceipt =
+        receipt != null &&
+        receiptSignature != null &&
+        receiptSignature.isNotEmpty;
+
     return [
       _Panel(
         padding: const EdgeInsets.all(20),
@@ -969,6 +983,60 @@ extension on _ExamScreenState {
           ],
         ),
       ),
+      if (hasSignedReceipt) ...[
+        const SizedBox(height: 12),
+        _Panel(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  const Icon(
+                    Icons.verified_outlined,
+                    size: 20,
+                    color: _primary,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Biên lai điểm ký số (Ed25519)',
+                      style: text.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              if (receipt['answers_sha256'] case final String answersHash)
+                _resultRow('SHA-256 đáp án', _shortDigest(answersHash)),
+              const SizedBox(height: 6),
+              _resultRow('Chữ ký Ed25519', _shortDigest(receiptSignature)),
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                onPressed: () async {
+                  final payload = const JsonEncoder.withIndent('  ').convert({
+                    'receipt': receipt,
+                    'receipt_signature': receiptSignature,
+                  });
+                  await Clipboard.setData(ClipboardData(text: payload));
+                  if (!context.mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        'Đã sao chép biên lai điểm ký số (Ed25519).',
+                      ),
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.copy_outlined, size: 18),
+                label: const Text('Sao chép biên lai JSON'),
+              ),
+            ],
+          ),
+        ),
+      ],
       if (unsyncedAtClose) ...[
         const SizedBox(height: 12),
         _message(

@@ -26,22 +26,52 @@ class ExamApi {
   onTokensUpdated;
   Future<void> Function()? onTokensCleared;
 
-  final _client = HttpClient(context: _context());
+  late final HttpClient _client;
   final List<String> _pins;
+  final String _baseUrl;
   Future<bool>? _refreshInFlight;
 
   static const _url = String.fromEnvironment('API_BASE_URL');
   static const _rawPins = String.fromEnvironment('API_CERT_PINS');
   static const _obsoletePin = String.fromEnvironment('API_CERT_PIN_SHA256');
 
-  ExamApi({List<String>? certPins})
-    : _pins = certPins ?? CertificatePinning.parsePins(_rawPins);
+  ExamApi({List<String>? certPins, String? baseUrl})
+    : _pins = certPins ?? CertificatePinning.parsePins(_rawPins),
+      _baseUrl = baseUrl ?? _url {
+    _client = _buildClient(_pins, _baseUrl);
+  }
 
   static SecurityContext? _context() {
     const ca = String.fromEnvironment('DEV_CA_PEM_BASE64');
     if (!kDebugMode || ca.isEmpty) return null;
     return SecurityContext(withTrustedRoots: true)
       ..setTrustedCertificatesBytes(base64Decode(ca));
+  }
+
+  /// Enforce SHA-256 certificate pinning during the TLS handshake before any HTTP bytes are sent.
+  static HttpClient _buildClient(List<String> pins, String baseUrl) {
+    if (pins.isEmpty) {
+      return HttpClient(context: _context());
+    }
+    final expectedHost = Uri.tryParse(baseUrl)?.host.toLowerCase();
+    final client = HttpClient(
+      context: SecurityContext(withTrustedRoots: false),
+    );
+    client.badCertificateCallback =
+        (X509Certificate cert, String host, int port) {
+          if (expectedHost != null &&
+              expectedHost.isNotEmpty &&
+              host.toLowerCase() != expectedHost) {
+            return false;
+          }
+          final now = DateTime.now().toUtc();
+          if (now.isBefore(cert.startValidity.toUtc()) ||
+              now.isAfter(cert.endValidity.toUtc())) {
+            return false;
+          }
+          return CertificatePinning.matches(cert.der, pins);
+        };
+    return client;
   }
 
   static bool _isSensitivePath(String method, String path) =>
@@ -64,7 +94,7 @@ class ExamApi {
         'Hãy đặt API_CERT_PINS bằng cert_sha256_b64 của chứng chỉ máy chủ.',
       );
     }
-    final base = Uri.tryParse(_url);
+    final base = Uri.tryParse(_baseUrl);
     if (base == null || base.scheme != 'https' || base.host.isEmpty) {
       throw const ApiError(
         0,
@@ -73,26 +103,38 @@ class ExamApi {
       );
     }
     final uri = base.resolve('/api/v1$path');
-    final request = await _client
-        .openUrl(method, uri)
-        .timeout(const Duration(seconds: 7));
-    request.followRedirects = false;
-    request.headers.set(HttpHeaders.acceptHeader, 'application/json');
-    if (attachBearer && token != null) {
-      request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
+    final HttpClientResponse response;
+    try {
+      final request = await _client
+          .openUrl(method, uri)
+          .timeout(const Duration(seconds: 7));
+      request.followRedirects = false;
+      request.headers.set(HttpHeaders.acceptHeader, 'application/json');
+      if (attachBearer && token != null) {
+        request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
+      }
+      if (_isSensitivePath(method, path)) {
+        request.headers.set('X-Request-Nonce', const Uuid().v4());
+        request.headers.set(
+          'X-Request-Timestamp',
+          DateTime.now().toUtc().toIso8601String(),
+        );
+      }
+      if (data != null) {
+        request.headers.contentType = ContentType.json;
+        request.write(jsonEncode(data));
+      }
+      response = await request.close().timeout(const Duration(seconds: 7));
+    } on TlsException {
+      if (_pins.isNotEmpty) {
+        throw const ApiError(
+          0,
+          'pin_mismatch',
+          'Chứng chỉ máy chủ không khớp với khóa bảo mật đã ghim.',
+        );
+      }
+      rethrow;
     }
-    if (_isSensitivePath(method, path)) {
-      request.headers.set('X-Request-Nonce', const Uuid().v4());
-      request.headers.set(
-        'X-Request-Timestamp',
-        DateTime.now().toUtc().toIso8601String(),
-      );
-    }
-    if (data != null) {
-      request.headers.contentType = ContentType.json;
-      request.write(jsonEncode(data));
-    }
-    final response = await request.close().timeout(const Duration(seconds: 7));
     if (!CertificatePinning.matches(response.certificate?.der, _pins)) {
       await response.drain<void>().catchError((_) {});
       throw const ApiError(

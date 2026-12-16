@@ -262,12 +262,30 @@ const server = createServer({ key: readFileSync(keyPath), cert: readFileSync(cer
   if (req.url === "/api/v1/exams/ky-thi/analytics") {
     return send(200, {
       exam_id: "ky-thi",
-      session_count: 2,
+      session_count: 3,
       similar_pairs: [],
-      question_timing_zscores: [],
+      question_timing_zscores: [
+        {
+          question_id: "q1",
+          sample_size: 3,
+          mean_ms: 8500,
+          std_ms: 2100,
+          fast_outliers: [
+            { session_id: "s1", student_id: "student1", elapsed_ms: 1200, z_score: -3.476 },
+          ],
+        },
+      ],
       session_entropy: [{ session_id: "s1", student_id: "student1", answered_count: 2, position_entropy_bits: 1.0 }],
       note: "Advisory only",
     });
+  }
+  if (req.method === "POST" && req.url === "/api/v1/receipts/verify") {
+    const body = await input();
+    const valid =
+      body?.receipt?.session_id === "s1" &&
+      body?.receipt?.score === 0 &&
+      body?.receipt_signature === "ed25519_fixture_valid_signature_000000000000000000000000";
+    return send(200, { valid });
   }
   if (req.method === "POST" && req.url === "/api/v1/privacy/retention/run") {
     return send(200, { deleted_events: 2, deleted_sessions: 1, deleted_revoked_tokens: 0, deleted_refresh_tokens: 0, deleted_login_attempts: 0, deleted_nonces: 3 });

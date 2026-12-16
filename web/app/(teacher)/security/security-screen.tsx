@@ -1,8 +1,8 @@
 "use client";
 
-import { Activity, AlertCircle, RefreshCw, ShieldCheck, Trash2 } from "lucide-react";
+import { Activity, AlertCircle, CheckCircle2, FileCheck2, RefreshCw, ShieldAlert, ShieldCheck, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { dashboardRequest } from "@/lib/client";
+import { dashboardRequest, postJson } from "@/lib/client";
 import { formatTime, type Exam } from "@/lib/results";
 import { useToast } from "../toast-provider";
 
@@ -20,6 +20,21 @@ type AuditEntry = {
 
 type VerifyState = { valid: boolean; checked_entries: number; first_broken_id: number | null };
 
+type TimingOutlier = { session_id?: string; student_id: string; elapsed_ms: number; z_score: number };
+
+type TimingZScoreEntry = {
+  question_id: string;
+  sample_size?: number;
+  mean_ms: number;
+  std_ms: number;
+  fast_outliers?: TimingOutlier[];
+  outliers?: TimingOutlier[];
+};
+
+function timingOutliersFor(entry: TimingZScoreEntry): TimingOutlier[] {
+  return entry.fast_outliers ?? entry.outliers ?? [];
+}
+
 type ExamAnalytics = {
   exam_id: string;
   session_count: number;
@@ -30,12 +45,7 @@ type ExamAnalytics = {
     matching_choices: number;
     similarity_ratio: number;
   }[];
-  question_timing_zscores?: {
-    question_id: string;
-    mean_ms: number;
-    std_ms: number;
-    outliers: { student_id: string; elapsed_ms: number; z_score: number }[];
-  }[];
+  question_timing_zscores?: TimingZScoreEntry[];
   session_entropy: {
     session_id: string;
     student_id: string;
@@ -43,6 +53,14 @@ type ExamAnalytics = {
     position_entropy_bits: number;
   }[];
   note: string;
+};
+
+type ReceiptCheckResult = {
+  valid: boolean;
+  studentId?: string;
+  examId?: string;
+  scoreLabel?: string;
+  answersHash?: string;
 };
 
 type RetentionSummary = {
@@ -68,6 +86,10 @@ export default function SecurityScreen() {
   const [busyAction, setBusyAction] = useState(false);
   const [loadError, setLoadError] = useState("");
   const [verifiedAt, setVerifiedAt] = useState("");
+  const [receiptInput, setReceiptInput] = useState("");
+  const [receiptBusy, setReceiptBusy] = useState(false);
+  const [receiptError, setReceiptError] = useState("");
+  const [receiptResult, setReceiptResult] = useState<ReceiptCheckResult | null>(null);
 
   const loadAll = useCallback(async (showFeedback = false) => {
     setLoading(true);
@@ -157,6 +179,66 @@ export default function SecurityScreen() {
       toast.error(err instanceof Error ? err.message : "Không thể xóa dữ liệu thí sinh.");
     } finally {
       setBusyAction(false);
+    }
+  }
+
+  async function verifyReceipt() {
+    setReceiptError("");
+    setReceiptResult(null);
+    const trimmed = receiptInput.trim();
+    if (!trimmed) {
+      setReceiptError("Hãy dán nội dung JSON biên lai điểm từ ứng dụng thí sinh.");
+      return;
+    }
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(trimmed);
+    } catch {
+      setReceiptError("Nội dung dán vào không phải JSON hợp lệ.");
+      return;
+    }
+    const obj = parsed && typeof parsed === "object" && !Array.isArray(parsed)
+      ? (parsed as Record<string, unknown>)
+      : null;
+    const receipt = obj?.receipt;
+    const signature = obj?.receipt_signature;
+    if (
+      !receipt ||
+      typeof receipt !== "object" ||
+      Array.isArray(receipt) ||
+      typeof signature !== "string" ||
+      signature.trim().length < 32
+    ) {
+      setReceiptError("JSON phải có đủ hai trường \"receipt\" (đối tượng) và \"receipt_signature\" (chữ ký Ed25519).");
+      return;
+    }
+    setReceiptBusy(true);
+    try {
+      const res = await dashboardRequest<{ valid: boolean }>(
+        "receipts/verify",
+        postJson({ receipt, receipt_signature: signature.trim() }),
+      );
+      const rec = receipt as Record<string, unknown>;
+      const score = typeof rec.score === "number" ? rec.score : undefined;
+      const total = typeof rec.total_questions === "number" ? rec.total_questions : undefined;
+      setReceiptResult({
+        valid: Boolean(res.valid),
+        studentId: typeof rec.student_id === "string" ? rec.student_id : undefined,
+        examId: typeof rec.exam_id === "string" ? rec.exam_id : undefined,
+        scoreLabel: score !== undefined && total !== undefined ? `${score}/${total}` : undefined,
+        answersHash: typeof rec.answers_sha256 === "string" ? rec.answers_sha256 : undefined,
+      });
+      if (res.valid) {
+        toast.success("Chữ ký số Ed25519 của biên lai điểm hợp lệ.");
+      } else {
+        toast.error("Cảnh báo: Chữ ký Ed25519 không khớp — biên lai điểm đã bị chỉnh sửa hoặc giả mạo.");
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Không thể xác minh biên lai điểm.";
+      setReceiptError(msg);
+      toast.error(msg);
+    } finally {
+      setReceiptBusy(false);
     }
   }
 
@@ -280,7 +362,7 @@ export default function SecurityScreen() {
                 </table>
               </div>
             )}
-            {analytics.question_timing_zscores && analytics.question_timing_zscores.some((q) => q.outliers.length > 0) && (
+            {analytics.question_timing_zscores && analytics.question_timing_zscores.some((q) => timingOutliersFor(q).length > 0) && (
               <div className="table-scroll compact-table">
                 <table>
                   <thead>
@@ -288,7 +370,7 @@ export default function SecurityScreen() {
                   </thead>
                   <tbody>
                     {analytics.question_timing_zscores.flatMap((q) =>
-                      q.outliers.map((o, idx) => (
+                      timingOutliersFor(q).map((o, idx) => (
                         <tr key={`${q.question_id}-${o.student_id}-${idx}`}>
                           <th scope="row">{q.question_id}</th>
                           <td>{o.student_id}</td>
@@ -324,6 +406,73 @@ export default function SecurityScreen() {
                 </table>
               </div>
             )}
+          </div>
+        )}
+      </section>
+
+      <section className="panel form-panel" aria-labelledby="receipt-heading">
+        <header className="form-section-head">
+          <FileCheck2 size={19} aria-hidden />
+          <h2 id="receipt-heading">Xác minh biên lai điểm ký số (Ed25519)</h2>
+        </header>
+        <p className="muted">
+          Dán tệp/chuỗi JSON biên lai điểm thí sinh sao chép từ ứng dụng Android để xác minh chữ ký số <code>Ed25519</code> chống chối bỏ và phát hiện sửa điểm trái phép.
+        </p>
+        <label>Nội dung biên lai JSON (gồm <code>receipt</code> và <code>receipt_signature</code>)
+          <textarea
+            rows={5}
+            value={receiptInput}
+            onChange={(e) => {
+              setReceiptInput(e.target.value);
+              setReceiptError("");
+              setReceiptResult(null);
+            }}
+            placeholder='{"receipt": {"session_id": "...", "student_id": "sv01", "score": 18, ...}, "receipt_signature": "..."}'
+            disabled={receiptBusy}
+          />
+        </label>
+        <div className="filter-actions" style={{ justifyContent: "flex-start" }}>
+          <button type="button" className="button primary" disabled={receiptBusy || !receiptInput.trim()} onClick={() => void verifyReceipt()}>
+            <FileCheck2 size={16} aria-hidden /> {receiptBusy ? "Đang xác minh…" : "Xác minh chữ ký Ed25519"}
+          </button>
+          {receiptInput && (
+            <button
+              type="button"
+              className="button secondary"
+              disabled={receiptBusy}
+              onClick={() => {
+                setReceiptInput("");
+                setReceiptError("");
+                setReceiptResult(null);
+              }}
+            >
+              Xóa nội dung
+            </button>
+          )}
+        </div>
+        {receiptError && (
+          <p className="notice error" role="alert"><AlertCircle size={18} aria-hidden /> {receiptError}</p>
+        )}
+        {receiptResult && (
+          <div className={`notice ${receiptResult.valid ? "success" : "error"}`} role="status">
+            {receiptResult.valid ? <CheckCircle2 size={18} aria-hidden /> : <ShieldAlert size={18} aria-hidden />}
+            <div>
+              <strong>
+                {receiptResult.valid
+                  ? "Chữ ký Ed25519 hợp lệ — Điểm số và mã băm bài làm nguyên vẹn."
+                  : "Chữ ký Ed25519 không hợp lệ — Biên lai đã bị sửa đổi hoặc giả mạo."}
+              </strong>
+              {(receiptResult.studentId || receiptResult.scoreLabel || receiptResult.answersHash) && (
+                <p className="muted" style={{ margin: "4px 0 0" }}>
+                  {[
+                    receiptResult.studentId ? `Thí sinh: ${receiptResult.studentId}` : null,
+                    receiptResult.examId ? `Đề: ${receiptResult.examId}` : null,
+                    receiptResult.scoreLabel ? `Điểm: ${receiptResult.scoreLabel}` : null,
+                    receiptResult.answersHash ? `SHA-256 đáp án: ${receiptResult.answersHash.slice(0, 16)}…` : null,
+                  ].filter(Boolean).join(" · ")}
+                </p>
+              )}
+            </div>
           </div>
         )}
       </section>
